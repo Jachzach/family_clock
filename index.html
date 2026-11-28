@@ -20,6 +20,8 @@
   svg#clock { width: min(92vmin, 100%); height: auto; max-height: 92vh; }
   .legend { display: grid; gap: .6em; font-size: clamp(14px, 2.2vmin, 22px); min-width: 14em; }
   .legend.hidden { display: none; }
+  .wrap.list-left { flex-direction: row-reverse; }
+  @media (orientation: portrait) { .wrap.list-left { flex-direction: column-reverse; } }
   @media (orientation: portrait) { .legend { grid-template-columns: repeat(2, minmax(0, 1fr)); min-width: 0; width: min(92vmin, 100%); font-size: clamp(13px, 2.4vmin, 20px); } }
   .who { display: flex; align-items: center; gap: .6em; padding: .35em .7em; border-radius: .5em; background: var(--chip); border: 1px solid var(--chip-border); }
   .dot { width: 1.1em; height: 1.1em; border-radius: 50%; flex: none; }
@@ -112,9 +114,10 @@
           <button data-v="false">Hide them<small>for physical arms in front of the screen</small></button>
         </div>
         <label>Side list of people</label>
-        <div class="choices" data-key="showLegend">
-          <button data-v="true">Show</button>
-          <button data-v="false">Hide<small>dial only</small></button>
+        <div class="choices three" data-key="legendPos">
+          <button data-v="right">Right</button>
+          <button data-v="left">Left</button>
+          <button data-v="off">Hide<small>dial only</small></button>
         </div>
         <label>Title in the middle (optional)</label>
         <input type="text" id="title" placeholder="e.g. Our Family">
@@ -423,7 +426,7 @@
 
   // ---------------- settings (this device only) ----------------
   const KEY = 'weasley-clock-settings';
-  const DEFAULTS = { host: '', port: '8084', topic: 'clock/state', user: 'clock', pass: '', title: '', theme: 'enchanted', labels: 'curved', armNames: 'tag', depth: 'flat', showTime: false, showLegend: true, showArms: true, faceImage: '', order: null, peopleOrder: null, colors: {} };
+  const DEFAULTS = { host: '', port: '8084', topic: 'clock/state', user: 'clock', pass: '', title: '', theme: 'enchanted', labels: 'curved', armNames: 'tag', depth: 'flat', showTime: false, legendPos: '', showArms: true, faceImage: '', order: null, peopleOrder: null, colors: {} };
   let mem = null;
   function load() { let s = null; try { s = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) {} return Object.assign({}, DEFAULTS, s || mem || {}); }
   function save(s) { mem = s; try { localStorage.setItem(KEY, JSON.stringify(s)); } catch (e) {} }
@@ -449,12 +452,14 @@
     const r = document.documentElement.style;
     r.setProperty('--page', T.page); r.setProperty('--page-text', T.pageText); r.setProperty('--chip', T.chip); r.setProperty('--chip-border', T.chipBorder); r.setProperty('--name-font', T.nameFont);
     document.body.style.background = T.page;
-    legend.classList.toggle('hidden', !S.showLegend);
+    if (!S.legendPos) S.legendPos = S.showLegend === false ? 'off' : 'right';   // older saved settings
+    legend.classList.toggle('hidden', S.legendPos === 'off');
+    document.querySelector('.wrap').classList.toggle('list-left', S.legendPos === 'left');
   }
 
   function drawDial(slots) {
     const T = theme();
-    const key = JSON.stringify([slots, S.theme, S.labels, S.title, S.depth, S.showTime, S.faceImage, S.armNames, S.showLegend, S.showArms]);
+    const key = JSON.stringify([slots, S.theme, S.labels, S.title, S.depth, S.showTime, S.faceImage, S.armNames, S.legendPos, S.showArms]);
     if (key === dialKey) return;
     dialKey = key;
     applyPageTheme(T);
