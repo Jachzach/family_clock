@@ -106,6 +106,11 @@
           <button data-v="false">Off</button>
           <button data-v="true">Show hour &amp; minute hands</button>
         </div>
+        <label>Family arms</label>
+        <div class="choices" data-key="showArms">
+          <button data-v="true">Draw family arms</button>
+          <button data-v="false">Hide them<small>for physical arms in front of the screen</small></button>
+        </div>
         <label>Side list of people</label>
         <div class="choices" data-key="showLegend">
           <button data-v="true">Show</button>
@@ -418,7 +423,7 @@
 
   // ---------------- settings (this device only) ----------------
   const KEY = 'weasley-clock-settings';
-  const DEFAULTS = { host: '', port: '8084', topic: 'clock/state', user: 'clock', pass: '', title: '', theme: 'enchanted', labels: 'curved', armNames: 'tag', depth: 'flat', showTime: false, showLegend: true, faceImage: '', order: null, peopleOrder: null, colors: {} };
+  const DEFAULTS = { host: '', port: '8084', topic: 'clock/state', user: 'clock', pass: '', title: '', theme: 'enchanted', labels: 'curved', armNames: 'tag', depth: 'flat', showTime: false, showLegend: true, showArms: true, faceImage: '', order: null, peopleOrder: null, colors: {} };
   let mem = null;
   function load() { let s = null; try { s = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) {} return Object.assign({}, DEFAULTS, s || mem || {}); }
   function save(s) { mem = s; try { localStorage.setItem(KEY, JSON.stringify(s)); } catch (e) {} }
@@ -449,7 +454,7 @@
 
   function drawDial(slots) {
     const T = theme();
-    const key = JSON.stringify([slots, S.theme, S.labels, S.title, S.depth, S.showTime, S.faceImage, S.armNames, S.showLegend]);
+    const key = JSON.stringify([slots, S.theme, S.labels, S.title, S.depth, S.showTime, S.faceImage, S.armNames, S.showLegend, S.showArms]);
     if (key === dialKey) return;
     dialKey = key;
     applyPageTheme(T);
@@ -563,6 +568,7 @@
     }
 
     tagsLayer = el('g', { filter: S.depth === '3d' ? 'url(#soft)' : 'none' }, svg);
+    if (!S.showArms) { handsLayer.style.display = 'none'; tagsLayer.style.display = 'none'; hands = {}; return; }
     // hub
     if (T.hubShape === 'seal') {
       el('rect', { x: C - 30, y: C - 30, width: 60, height: 60, rx: 6, fill: 'url(#hub)', filter: 'url(#brush)' }, svg);
