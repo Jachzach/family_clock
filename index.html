@@ -140,7 +140,7 @@
         <input type="text" id="host" placeholder="xxxxxx.ala.us-east-1.emqxsl.com" autocapitalize="off" autocorrect="off">
         <div class="row">
           <div><label>WebSocket port</label><input type="text" id="port" value="8084" inputmode="numeric"></div>
-          <div><label>Topic</label><input type="text" id="topic" value="clock/state" autocapitalize="off"></div>
+          <div><label>Topic</label><input type="text" id="topic" value="clock/state" placeholder="clock/familya/state" autocapitalize="off"></div>
         </div>
         <div class="row">
           <div><label>Username</label><input type="text" id="user" value="clock" autocapitalize="off" autocorrect="off"></div>
@@ -425,7 +425,8 @@
   };
 
   // ---------------- settings (this device only) ----------------
-  const KEY = 'weasley-clock-settings';
+  const KEY = 'family-clock-settings';
+  try { if (!localStorage.getItem(KEY) && localStorage.getItem('weasley-clock-settings')) localStorage.setItem(KEY, localStorage.getItem('weasley-clock-settings')); } catch (e) {}
   const DEFAULTS = { host: '', port: '8084', topic: 'clock/state', user: 'clock', pass: '', title: '', theme: 'enchanted', labels: 'curved', armNames: 'tag', depth: 'flat', showTime: false, legendPos: '', showArms: true, faceImage: '', order: null, peopleOrder: null, colors: {} };
   let mem = null;
   function load() { let s = null; try { s = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) {} return Object.assign({}, DEFAULTS, s || mem || {}); }
@@ -753,7 +754,7 @@
     const host = S.host.replace(/^\w+:\/\//, '').replace(/\/.*$/, '').replace(/:\d+$/, '');
     try { ws = new WebSocket(`wss://${host}:${S.port || 8084}/mqtt`, ['mqtt']); } catch (e) { lastError = 'Bad broker address'; renderStatus(); return; }
     ws.binaryType = 'arraybuffer'; buf = new Uint8Array(0);
-    ws.onopen = () => { const id = 'weasley-screen-' + Math.random().toString(36).slice(2, 10); ws.send(packet(0x10, [...str('MQTT'), 4, 0xC2, 0, 60, ...str(id), ...str(S.user || ''), ...str(S.pass || '')])); };
+    ws.onopen = () => { const id = 'family-clock-screen-' + Math.random().toString(36).slice(2, 10); ws.send(packet(0x10, [...str('MQTT'), 4, 0xC2, 0, 60, ...str(id), ...str(S.user || ''), ...str(S.pass || '')])); };
     ws.onmessage = ev => { const c = new Uint8Array(ev.data), nb = new Uint8Array(buf.length + c.length); nb.set(buf); nb.set(c, buf.length); buf = nb; parse(); };
     ws.onerror = () => { if (!connected) lastError = 'Connection error'; };
     ws.onclose = () => {
