@@ -14,6 +14,9 @@
   a.btn { display: block; margin: 22px 0; padding: 18px; border-radius: 12px; background: #5e4416; color: #fbf3df; font-size: 19px; text-decoration: none; font-weight: 600; }
   ol { text-align: left; color: #4a3d2c; line-height: 1.6; padding-left: 1.2em; }
   .bad { color: #8a2b14; }
+  details { margin-top: 28px; text-align: left; font-size: 13px; color: #6b5c45; }
+  details pre { white-space: pre-wrap; word-break: break-all; background: #fffaf0; border: 1px solid #ddcfb4; border-radius: 8px; padding: 10px; }
+  button { font: inherit; padding: 8px 12px; border-radius: 8px; border: 1px solid #b9a57f; background: #fffaf0; }
 </style>
 </head>
 <body>
@@ -29,19 +32,68 @@
       <li>In OwnTracks, tap the publish / report button once.</li>
     </ol>
   </div>
-  <p id="none" class="bad" hidden>This link is missing its setup code. Ask for a new link.</p>
+  <p id="bad" class="bad" hidden></p>
+  <details id="diag">
+    <summary>Details for troubleshooting</summary>
+    <pre id="info"></pre>
+    <button id="copy">Copy details</button>
+    <p>The details never include the password.</p>
+  </details>
 </main>
 <script>
   // The settings travel after the # so they never reach the web server.
-  const code = location.hash.slice(1);
-  if (code) {
+  const info = [];
+  const note = (k, v) => info.push(k + ': ' + v);
+  let raw = location.hash.slice(1);
+  note('Page address length', location.href.length);
+  note('Code after #', raw ? raw.length + ' characters' : 'none');
+  // Reopening or reloading the page in the same tab still works: keep the code for this tab only
+  try {
+    if (raw) sessionStorage.setItem('ot-code', raw);
+    else if (sessionStorage.getItem('ot-code')) { raw = sessionStorage.getItem('ot-code'); note('Code', 'restored after a reload'); }
+  } catch (e) {}
+  let problem = '', code = '';
+  if (!raw) {
+    problem = 'This link is missing its setup code. The part after the # was lost: it may have been cut off when the message was sent, or the link was opened from a preview. Ask for the link again by iMessage, WhatsApp or email, and tap the full link.';
+  } else {
+    let body = raw, expected = null;
+    const dot = raw.lastIndexOf('.');
+    if (dot > 0 && /^\d+$/.test(raw.slice(dot + 1))) { body = raw.slice(0, dot); expected = +raw.slice(dot + 1); }
+    note('Expected length', expected === null ? 'not marked (older link)' : expected);
+    if (expected !== null && body.length !== expected) {
+      problem = 'This link was cut off on the way (' + body.length + ' of ' + expected + ' characters arrived). Ask for the link again by iMessage, WhatsApp or email.';
+    }
+    // back to standard base64 for OwnTracks
+    code = body.replace(/-/g, '+').replace(/_/g, '/').replace(/\s/g, '');
+    while (code.length % 4) code += '=';
+    if (!problem) {
+      try {
+        const cfg = JSON.parse(decodeURIComponent(escape(atob(code))));
+        note('Settings read', 'yes');
+        note('Username', cfg.username || '(none)');
+        note('Server', cfg.host ? cfg.host.replace(/^([^.]{3})[^.]*/, '$1…') : '(none)');
+        note('Sees', cfg.subTopic || 'everyone (default)');
+        note('Encryption key included', cfg.encryptionKey ? 'yes' : 'no');
+      } catch (e) {
+        problem = 'This link\'s setup code is damaged. Ask for the link again.';
+        note('Settings read', 'no (' + e.name + ')');
+      }
+    }
+  }
+  note('Browser', navigator.userAgent);
+  document.getElementById('info').textContent = info.join('\n');
+  if (problem) {
+    const b = document.getElementById('bad'); b.textContent = problem; b.hidden = false;
+    document.getElementById('diag').open = true;
+  } else {
     document.getElementById('ok').hidden = false;
     document.getElementById('go').href = 'owntracks:///config?inline=' + code;
-    // Keep the settings out of the browser history once read.
+    // Keep the settings out of the browser history once read (this tab can still reload it)
     try { history.replaceState(null, '', location.pathname); } catch (e) {}
-  } else {
-    document.getElementById('none').hidden = false;
   }
+  document.getElementById('copy').onclick = async () => {
+    try { await navigator.clipboard.writeText(info.join('\n')); document.getElementById('copy').textContent = 'Copied'; } catch (e) {}
+  };
 </script>
 </body>
 </html>
