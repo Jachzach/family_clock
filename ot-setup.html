@@ -23,7 +23,9 @@
 <main>
   <h1>Set up OwnTracks</h1>
   <div id="ok" hidden>
-    <p>Install <b>OwnTracks</b> from the App Store or Play Store first, then tap:</p>
+    <p>Install <b>OwnTracks</b> from the App Store or Play Store first.</p>
+    <p><b>Then, once:</b> open OwnTracks → its <b>Settings</b> → turn on the option that allows <b>configuration by URL / config file</b> and accept the warning. (New versions of OwnTracks block setup links until you do this. If you see "URL or file configuration not allowed", this is why.)</p>
+    <p>Now tap:</p>
     <a class="btn" id="go" href="#">Open OwnTracks with my settings</a>
     <p>Afterwards:</p>
     <ol>
@@ -33,6 +35,11 @@
     </ol>
   </div>
   <p id="bad" class="bad" hidden></p>
+  <div id="pastebox" hidden>
+    <p>Or paste it here: in Messages, press and hold the message with the link → <b>Copy</b>, then paste:</p>
+    <textarea id="paste" rows="4" style="width:100%; font:inherit; border-radius:8px; border:1px solid #b9a57f; padding:8px; box-sizing:border-box"></textarea>
+    <p><button id="usepaste">Use pasted link</button></p>
+  </div>
   <details id="diag">
     <summary>Details for troubleshooting</summary>
     <pre id="info"></pre>
@@ -85,12 +92,20 @@
   if (problem) {
     const b = document.getElementById('bad'); b.textContent = problem; b.hidden = false;
     document.getElementById('diag').open = true;
+    document.getElementById('pastebox').hidden = false;
   } else {
     document.getElementById('ok').hidden = false;
     document.getElementById('go').href = 'owntracks:///config?inline=' + code;
     // Keep the settings out of the browser history once read (this tab can still reload it)
     try { history.replaceState(null, '', location.pathname); } catch (e) {}
   }
+  document.getElementById('usepaste').onclick = () => {
+    const t = document.getElementById('paste').value;
+    const m = t.match(/ot-setup\.html#([A-Za-z0-9_\-+\/=.\s]+)/) || t.match(/#([A-Za-z0-9_\-+\/=.]{40,})/);
+    if (!m) { alert('No setup code found in what was pasted. It should contain "ot-setup.html#" followed by a long code.'); return; }
+    location.hash = m[1].replace(/\s/g, '');
+    location.reload();
+  };
   document.getElementById('copy').onclick = async () => {
     try { await navigator.clipboard.writeText(info.join('\n')); document.getElementById('copy').textContent = 'Copied'; } catch (e) {}
   };
