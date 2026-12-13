@@ -19,18 +19,21 @@
   html, body { margin: 0; height: 100%; background: var(--page); color: var(--page-text); font-family: var(--name-font); overflow: hidden; -webkit-user-select: none; user-select: none; }
   .wrap { display: flex; height: 100%; width: 100%; align-items: center; justify-content: center; gap: 2.5vmin; padding: 2vmin; }
   html.port .wrap { flex-direction: column; }
-  svg#clock { width: min(92vmin, 100%); height: auto; max-height: 92vh; }
+  /* two stacked layers: the dial (drawn once) and the moving hands on top (redrawn alone) */
+  .dialbox { position: relative; width: min(92vmin, 100%); max-height: 92vh; aspect-ratio: 1 / 1; }
+  svg#clock { display: block; width: 100%; height: 100%; }
+  svg#clockTop { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; will-change: transform; transform: translateZ(0); }
   .legend { display: grid; gap: .6em; font-size: clamp(14px, 2.2vmin, 22px); min-width: 14em; }
   .legend.hidden { display: none; }
   .wrap.list-left { flex-direction: row-reverse; }
   html.port .wrap.list-left { flex-direction: column-reverse; }
-  html.lite svg#clock, html.lite svg#clock * { filter: none !important; }
+  html.lite svg#clock, html.lite svg#clock *, html.lite svg#clockTop, html.lite svg#clockTop * { filter: none !important; }
   html.port .legend { grid-template-columns: repeat(2, minmax(0, 1fr)); min-width: 0; width: min(92vmin, 100%); font-size: clamp(13px, 2.4vmin, 20px); }
   /* screen turned 90 degrees (monitor mounted on its side) */
   html.rot-cw body, html.rot-ccw body { position: fixed; top: 0; left: 0; width: 100vh; height: 100vw; transform-origin: top left; }
   html.rot-cw body { transform: translateY(100vh) rotate(-90deg); }   /* monitor turned clockwise: draw counter-clockwise */
   html.rot-ccw body { transform: translateX(100vw) rotate(90deg); }
-  html.rot-cw svg#clock, html.rot-ccw svg#clock { max-height: 92vw; }
+  html.rot-cw .dialbox, html.rot-ccw .dialbox { max-height: 92vw; }
   html.rot-cw .card, html.rot-ccw .card { width: min(560px, 94vh); max-height: 92vw; }
   .who { display: flex; align-items: center; gap: .6em; padding: .35em .7em; border-radius: .5em; background: var(--chip); border: 1px solid var(--chip-border); }
   .dot { width: 1.1em; height: 1.1em; border-radius: 50%; flex: none; }
@@ -76,7 +79,7 @@
 </head>
 <body>
 <div class="wrap">
-  <svg id="clock" viewBox="0 0 1000 1000" aria-label="Family location clock"></svg>
+  <div class="dialbox"><svg id="clock" viewBox="0 0 1000 1000" aria-label="Family location clock"></svg><svg id="clockTop" viewBox="0 0 1000 1000" aria-hidden="true"></svg></div>
   <div class="legend" id="legend"></div>
 </div>
 <div class="status" id="status">Not connected</div>
@@ -481,7 +484,7 @@
   const theme = () => THEMES[S.theme] || THEMES.enchanted;
 
   // ---------------- state ----------------
-  const svg = document.getElementById('clock'), legend = document.getElementById('legend'), statusEl = document.getElementById('status');
+  const svg = document.getElementById('clock'), topSvg = document.getElementById('clockTop'), legend = document.getElementById('legend'), statusEl = document.getElementById('status');
   let lastState = null, angles = {}, hands = {}, dialKey = '', handsLayer, tagsLayer, timeLayer;
   const displaySlots = () => merge(S.order, (lastState && lastState.slots) || ['Home']);
   const peopleNames = () => ((lastState && lastState.people) || []).map(p => p.name);
@@ -519,9 +522,9 @@
     if (key === dialKey) return;
     dialKey = key;
     applyPageTheme(T);
-    svg.innerHTML = '';
+    svg.innerHTML = ''; topSvg.innerHTML = '';
     const deep = S.depth === '3d';
-    svg.style.filter = (T.shadow || deep) ? 'drop-shadow(0 1.5vmin 3vmin rgba(0,0,0,.55))' : 'drop-shadow(0 .6vmin 1.6vmin rgba(0,0,0,.18))';
+    svg.style.filter = topSvg.style.filter = (T.shadow || deep) ? 'drop-shadow(0 1.5vmin 3vmin rgba(0,0,0,.55))' : 'drop-shadow(0 .6vmin 1.6vmin rgba(0,0,0,.18))';
     const defs = el('defs', {}, svg);
     defs.innerHTML = `
       <radialGradient id="face" cx="50%" cy="45%" r="60%"><stop offset="0" stop-color="${T.face[0]}"/><stop offset=".7" stop-color="${T.face[1]}"/><stop offset="1" stop-color="${T.face[2]}"/></radialGradient>
@@ -616,10 +619,10 @@
     if (T.glow) title.setAttribute('filter', 'url(#glow)');
     title.textContent = S.title || '';
 
-    handsLayer = el('g', { filter: 'url(#soft)' }, svg);
+    handsLayer = el('g', { filter: 'url(#soft)' }, topSvg);
 
     // real time hands sit on top of the family hands (outlined so they show on any colour)
-    timeLayer = el('g', { filter: 'url(#soft)' }, svg);
+    timeLayer = el('g', { filter: 'url(#soft)' }, topSvg);
     if (S.showTime) {
       for (let h = 0; h < 12; h++) { const [x, y] = pt(R_BAND_IN - 62, h * 30); el('circle', { cx: x, cy: y, r: h % 3 ? 2.5 : 5, fill: T.text, opacity: .55 }, timeLayer); }
       const edge = { stroke: T.face[1], 'stroke-width': 3, 'paint-order': 'stroke', 'stroke-linejoin': 'round' };
@@ -628,20 +631,20 @@
       updateTime();
     }
 
-    tagsLayer = el('g', { filter: S.depth === '3d' ? 'url(#soft)' : 'none' }, svg);
+    tagsLayer = el('g', { filter: S.depth === '3d' ? 'url(#soft)' : 'none' }, topSvg);
     if (!S.showArms) { handsLayer.style.display = 'none'; tagsLayer.style.display = 'none'; hands = {}; return; }
     // hub
     if (T.hubShape === 'seal') {
-      el('rect', { x: C - 30, y: C - 30, width: 60, height: 60, rx: 6, fill: 'url(#hub)', filter: 'url(#brush)' }, svg);
-      el('rect', { x: C - 22, y: C - 22, width: 44, height: 44, rx: 3, fill: 'none', stroke: '#f7f1e2', 'stroke-width': 2, opacity: .7 }, svg);
+      el('rect', { x: C - 30, y: C - 30, width: 60, height: 60, rx: 6, fill: 'url(#hub)', filter: 'url(#brush)' }, topSvg);
+      el('rect', { x: C - 22, y: C - 22, width: 44, height: 44, rx: 3, fill: 'none', stroke: '#f7f1e2', 'stroke-width': 2, opacity: .7 }, topSvg);
     } else if (T.hubShape === 'shield') {
-      el('path', { d: `M${C - 34},${C - 32} Q${C},${C - 44} ${C + 34},${C - 32} L${C + 30},${C + 4} Q${C + 24},${C + 30} ${C},${C + 40} Q${C - 24},${C + 30} ${C - 30},${C + 4} Z`, fill: '#ffffff', stroke: '#111', 'stroke-width': 3 }, svg);
-      el('circle', { cx: C, cy: C, r: 7, fill: '#111' }, svg);
+      el('path', { d: `M${C - 34},${C - 32} Q${C},${C - 44} ${C + 34},${C - 32} L${C + 30},${C + 4} Q${C + 24},${C + 30} ${C},${C + 40} Q${C - 24},${C + 30} ${C - 30},${C + 4} Z`, fill: '#ffffff', stroke: '#111', 'stroke-width': 3 }, topSvg);
+      el('circle', { cx: C, cy: C, r: 7, fill: '#111' }, topSvg);
     } else if (T.hubShape === 'spindle') {
-      el('circle', { cx: C, cy: C, r: 15, fill: 'url(#hub)', stroke: T.hubStroke, 'stroke-width': 1.5 }, svg);
+      el('circle', { cx: C, cy: C, r: 15, fill: 'url(#hub)', stroke: T.hubStroke, 'stroke-width': 1.5 }, topSvg);
     } else {
-      el('circle', { cx: C, cy: C, r: T.hand === 'line' || T.hand === 'sketch' ? 12 : 30, fill: 'url(#hub)', stroke: T.hubStroke, 'stroke-width': 2 }, svg);
-      if (T.hand !== 'line' && T.hand !== 'sketch') el('circle', { cx: C, cy: C, r: 9, fill: T.hubStroke }, svg);
+      el('circle', { cx: C, cy: C, r: T.hand === 'line' || T.hand === 'sketch' ? 12 : 30, fill: 'url(#hub)', stroke: T.hubStroke, 'stroke-width': 2 }, topSvg);
+      if (T.hand !== 'line' && T.hand !== 'sketch') el('circle', { cx: C, cy: C, r: 9, fill: T.hubStroke }, topSvg);
     }
     hands = {};
   }
@@ -1002,7 +1005,7 @@
   function drawNote() {
     if (noteLayer) noteLayer.remove();
     const lines = noteText.split('\n'), h = 60 + lines.length * 58;
-    noteLayer = el('g', {}, svg);
+    noteLayer = el('g', {}, topSvg);
     el('rect', { x: C - 340, y: C - h / 2, width: 680, height: h, rx: 28, fill: 'rgba(0,0,0,.8)', stroke: '#e9c86e', 'stroke-width': 3 }, noteLayer);
     lines.forEach((t, i) => {
       const tx = el('text', { x: C, y: C - h / 2 + 72 + i * 58, 'text-anchor': 'middle', fill: '#f3e3b0', 'font-size': i === 0 ? 46 : 40, 'font-weight': i === 0 ? 700 : 400, 'font-family': 'system-ui, sans-serif' }, noteLayer);
@@ -1012,7 +1015,7 @@
   setInterval(() => {
     if (!noteText) return;
     if (Date.now() > noteUntil) { noteText = ''; if (noteLayer) noteLayer.remove(); noteLayer = null; return; }
-    if (!noteLayer || !noteLayer.isConnected) drawNote(); else if (svg.lastChild !== noteLayer) svg.appendChild(noteLayer);
+    if (!noteLayer || !noteLayer.isConnected) drawNote(); else if (topSvg.lastChild !== noteLayer) topSvg.appendChild(noteLayer);
   }, 400);
 
   // ---------------- settings handed over in the page address ----------------
