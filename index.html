@@ -8,7 +8,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="robots" content="noindex, nofollow">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src wss:; media-src 'self' https: data: blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' wss:; media-src 'self' https: data: blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Family Clock</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -1013,14 +1013,27 @@
     if (key === 'nameAnim') document.querySelectorAll('.who span').forEach(s => placeEffect(s, s.textContent));
     if (key === 'arriveMsg' && S.arriveMsg !== 'off') {
       const p = (lastState && lastState.people && lastState.people[0]) || { name: 'John' };
-      noteText = S.arriveMsg === 'home' ? p.name + ' is home' : p.name + ' arrived at Work'; noteUntil = Date.now() + 4000;
-      if (noteLayer) noteLayer.remove(); noteLayer = null;
+      showNotes([{ lines: [S.arriveMsg === 'home' ? p.name + ' is home' : p.name + ' arrived at Work'] }], 4);
     }
     if (key === 'dimOn' && S.dimOn) {
       document.getElementById('dim').style.opacity = String(1 - (Number(S.dimLevel) || 35) / 100);
       setTimeout(updateDim, 3000);
     }
   }
+  // When a new version of this page is published, reload by itself (checks every 2 minutes,
+  // never while the settings are open). Works on phones, computers and the frame alike.
+  let pageVersion = null;
+  async function checkForUpdate() {
+    if (location.protocol === 'file:' || panel.classList.contains('open')) return;
+    try {
+      const r = await fetch(location.pathname, { method: 'HEAD', cache: 'no-store' });
+      const v = r.headers.get('etag') || r.headers.get('last-modified');
+      if (!v) return;
+      if (pageVersion && v !== pageVersion) location.reload();
+      pageVersion = v;
+    } catch (e) {}
+  }
+  setInterval(checkForUpdate, 120000); setTimeout(checkForUpdate, 5000);
   let lastChime = -1;
   function hourly() {
     updateDim();
@@ -1048,8 +1061,11 @@
     if (moved && !demoMode) playSound(placeSound(moved.place));
     const shown = changed.filter(p => S.arriveMsg === 'any' || (S.arriveMsg === 'home' && isHome(p.place)));
     if (shown.length) {
-      noteText = shown.slice(0, 2).map(p => p.name + (isHome(p.place) ? ' is home' : ' arrived at ' + p.place)).join('\n');
-      noteUntil = Date.now() + Math.max(5, Number(S.arriveSecs) || 60) * 1000; if (noteLayer) noteLayer.remove(); noteLayer = null;
+      const byPlace = {};                                   // people arriving at the same place share one box
+      shown.forEach(p => { (byPlace[p.place] = byPlace[p.place] || []).push(p.name); });
+      showNotes(Object.entries(byPlace).map(([place, who]) => ({
+        lines: [joinNames(who) + (isHome(place) ? (who.length > 1 ? ' are home' : ' is home') : ' arrived at ' + place)]
+      })), Math.max(5, Number(S.arriveSecs) || 60));
     }
   }
 
@@ -1250,22 +1266,42 @@
   wake();
 
   // ---------------- a short message drawn in the middle of the dial (used by the frame) ----------------
-  let noteText = '', noteUntil = 0, noteLayer = null;
-  function drawNote() {
+  // Boxes of text in the middle of the dial: the frame's address at start-up, and arrival messages.
+  // Each box: { title (optional, bold first line), lines: [...], until }. Several boxes stack.
+  let notes = [], noteLayer = null, noteKey = '';
+  function showNotes(boxes, secs) {
+    const until = Date.now() + secs * 1000;
+    notes = boxes.slice(0, 4).map(b => Object.assign({ lines: [] }, b, { until }));
+    noteKey = '';
+  }
+  function drawNotes() {
     if (noteLayer) noteLayer.remove();
-    const lines = noteText.split('\n'), h = 60 + lines.length * 58;
     noteLayer = el('g', {}, topSvg);
-    el('rect', { x: C - 340, y: C - h / 2, width: 680, height: h, rx: 28, fill: 'rgba(0,0,0,.8)', stroke: '#e9c86e', 'stroke-width': 3 }, noteLayer);
-    lines.forEach((t, i) => {
-      const tx = el('text', { x: C, y: C - h / 2 + 72 + i * 58, 'text-anchor': 'middle', fill: '#f3e3b0', 'font-size': Math.min(i === 0 ? 46 : 40, 1150 / Math.max(10, t.length)), 'font-weight': i === 0 ? 700 : 400, 'font-family': 'system-ui, sans-serif' }, noteLayer);
-      tx.textContent = t;
+    const LH = 56, gap = 22, W = 760;
+    const sized = notes.map(n => { const rows = (n.title ? [n.title] : []).concat(n.lines); return { n, rows, h: 44 + rows.length * LH }; });
+    const total = sized.reduce((s, x) => s + x.h, 0) + gap * (sized.length - 1);
+    let y = C - total / 2;
+    sized.forEach(({ n, rows, h }) => {
+      el('rect', { x: C - W / 2, y, width: W, height: h, rx: 28, fill: 'rgba(0,0,0,.8)', stroke: '#e9c86e', 'stroke-width': 3 }, noteLayer);
+      const longest = Math.max(...rows.map(t => t.length), 10);
+      const fs = Math.min(44, 1300 / longest);          // one size for every line in the box
+      rows.forEach((t, i) => {
+        const tx = el('text', { x: C, y: y + 22 + LH * (i + .5), 'text-anchor': 'middle', 'dominant-baseline': 'central', fill: '#f3e3b0', 'font-size': fs, 'font-weight': n.title && i === 0 ? 700 : 600, 'font-family': 'system-ui, sans-serif' }, noteLayer);
+        tx.textContent = t;
+      });
+      y += h + gap;
     });
   }
   setInterval(() => {
-    if (!noteText) return;
-    if (Date.now() > noteUntil) { noteText = ''; if (noteLayer) noteLayer.remove(); noteLayer = null; return; }
-    if (!noteLayer || !noteLayer.isConnected) drawNote(); else if (topSvg.lastChild !== noteLayer) topSvg.appendChild(noteLayer);
+    const now = Date.now(), live = notes.filter(n => n.until > now);
+    if (live.length !== notes.length) { notes = live; noteKey = ''; }
+    if (!notes.length) { if (noteLayer) { noteLayer.remove(); noteLayer = null; } return; }
+    const key = JSON.stringify(notes.map(n => [n.title, n.lines]));
+    if (key !== noteKey || !noteLayer || !noteLayer.isConnected) { noteKey = key; drawNotes(); }
+    else if (topSvg.lastChild !== noteLayer) topSvg.appendChild(noteLayer);
   }, 400);
+  // "Anna", "Anna & Ben", "Anna, Ben & Cara"
+  const joinNames = a => a.length < 2 ? (a[0] || '') : a.slice(0, -1).join(', ') + ' & ' + a[a.length - 1];
 
   // ---------------- settings handed over in the page address ----------------
   // The wooden frame starts the page as  ...#setup=<setup code>&pass=<password>  so it needs no
@@ -1283,7 +1319,7 @@
     } catch (e) {}
     if (kv.lite === '1') { S.lite = true; save(S); }
     if (Number(kv.demo) >= 1) { wantDemo = true; if (Number(kv.demo) > 1) demoCount = Number(kv.demo); }   // #demo=10 shows 10 sample people
-    if (kv.note) { noteText = kv.note.slice(0, 120); noteUntil = Date.now() + 90000; }
+    if (kv.note) { const l = kv.note.slice(0, 160).split('\n'); showNotes([{ title: l[0], lines: l.slice(1) }], 90); }
     history.replaceState(null, '', location.pathname + location.search);
   })();
 
