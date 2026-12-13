@@ -24,6 +24,7 @@
   .legend.hidden { display: none; }
   .wrap.list-left { flex-direction: row-reverse; }
   html.port .wrap.list-left { flex-direction: column-reverse; }
+  html.lite svg#clock, html.lite svg#clock * { filter: none !important; }
   html.port .legend { grid-template-columns: repeat(2, minmax(0, 1fr)); min-width: 0; width: min(92vmin, 100%); font-size: clamp(13px, 2.4vmin, 20px); }
   /* screen turned 90 degrees (monitor mounted on its side) */
   html.rot-cw body, html.rot-ccw body { position: fixed; top: 0; left: 0; width: 100vh; height: 100vw; transform-origin: top left; }
@@ -127,6 +128,11 @@
           <button data-v="right">Right</button>
           <button data-v="left">Left</button>
           <button data-v="off">Hide<small>dial only</small></button>
+        </div>
+        <label>Graphics</label>
+        <div class="choices" data-key="lite">
+          <button data-v="false">Full effects</button>
+          <button data-v="true">Light<small>for the frame and other slow screens</small></button>
         </div>
         <label>Screen direction</label>
         <div class="choices three" data-key="rotate">
@@ -465,7 +471,7 @@
   // ---------------- settings (this device only) ----------------
   const KEY = 'family-clock-settings';
   try { if (!localStorage.getItem(KEY) && localStorage.getItem('weasley-clock-settings')) localStorage.setItem(KEY, localStorage.getItem('weasley-clock-settings')); } catch (e) {}
-  const DEFAULTS = { host: '', port: '8084', topic: 'clock/state', user: 'clock', pass: '', title: '', theme: 'enchanted', labels: 'curved', armNames: 'tag', depth: 'flat', showTime: false, legendPos: '', showArms: true, faceImage: '', order: null, peopleOrder: null, colors: {}, sound: 'home', soundType: 'doorbell', soundVol: 'medium', quietNight: true, rotate: 'none' };
+  const DEFAULTS = { host: '', port: '8084', topic: 'clock/state', user: 'clock', pass: '', title: '', theme: 'enchanted', labels: 'curved', armNames: 'tag', depth: 'flat', showTime: false, legendPos: '', showArms: true, faceImage: '', order: null, peopleOrder: null, colors: {}, sound: 'home', soundType: 'doorbell', soundVol: 'medium', quietNight: true, rotate: 'none', lite: false };
   let mem = null;
   function load() { let s = null; try { s = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) {} return Object.assign({}, DEFAULTS, s || mem || {}); }
   function save(s) { mem = s; try { localStorage.setItem(KEY, JSON.stringify(s)); } catch (e) {} }
@@ -499,6 +505,7 @@
   // turned right puts the "right" list below the dial, turned left puts it above.
   function applyRotation() {
     const html = document.documentElement, turned = S.rotate === 'cw' || S.rotate === 'ccw';
+    html.classList.toggle('lite', !!S.lite);
     html.classList.toggle('rot-cw', S.rotate === 'cw'); html.classList.toggle('rot-ccw', S.rotate === 'ccw');
     const port = turned ? innerWidth > innerHeight : innerHeight > innerWidth;
     html.classList.toggle('port', port);
@@ -749,13 +756,16 @@
     if (animating && !force) return;
     if (animating) return;
     animating = true;
-    const tick = () => {
+    let last = performance.now();
+    const tick = now => {
       let moving = false;
+      const dt = Math.min(Math.max((now || performance.now()) - last, 1), 5000); last = now || performance.now();
+      const k = 1 - Math.pow(0.93, dt / 16.7), nudge = 0.05 * dt / 16.7;
       for (const name in hands) {
         const h = hands[name];
         let a = angles[name];
         const diff = ((h.target - a) % 360 + 540) % 360 - 180;
-        if (Math.abs(diff) > 0.05) { a += diff * 0.07 + Math.sign(diff) * 0.05; moving = true; } else a = h.target;
+        if (Math.abs(diff) > 0.05) { const st = diff * k + Math.sign(diff) * nudge; a += Math.abs(st) >= Math.abs(diff) ? diff : st; moving = true; } else a = h.target;
         angles[name] = a;
         h.g.setAttribute('transform', `rotate(${a.toFixed(2)} ${C} ${C})`);
         if (S.armNames === 'along') {
@@ -987,6 +997,24 @@
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { wake(); if (!demoMode && hasConnection() && (!ws || ws.readyState > 1)) connect(); } });
   wake();
 
+  // ---------------- a short message drawn in the middle of the dial (used by the frame) ----------------
+  let noteText = '', noteUntil = 0, noteLayer = null;
+  function drawNote() {
+    if (noteLayer) noteLayer.remove();
+    const lines = noteText.split('\n'), h = 60 + lines.length * 58;
+    noteLayer = el('g', {}, svg);
+    el('rect', { x: C - 340, y: C - h / 2, width: 680, height: h, rx: 28, fill: 'rgba(0,0,0,.8)', stroke: '#e9c86e', 'stroke-width': 3 }, noteLayer);
+    lines.forEach((t, i) => {
+      const tx = el('text', { x: C, y: C - h / 2 + 72 + i * 58, 'text-anchor': 'middle', fill: '#f3e3b0', 'font-size': i === 0 ? 46 : 40, 'font-weight': i === 0 ? 700 : 400, 'font-family': 'system-ui, sans-serif' }, noteLayer);
+      tx.textContent = t;
+    });
+  }
+  setInterval(() => {
+    if (!noteText) return;
+    if (Date.now() > noteUntil) { noteText = ''; if (noteLayer) noteLayer.remove(); noteLayer = null; return; }
+    if (!noteLayer || !noteLayer.isConnected) drawNote(); else if (svg.lastChild !== noteLayer) svg.appendChild(noteLayer);
+  }, 400);
+
   // ---------------- settings handed over in the page address ----------------
   // The wooden frame starts the page as  ...#setup=<setup code>&pass=<password>  so it needs no
   // keyboard and gets its settings back after every power cut. The address is cleaned right away.
@@ -1000,6 +1028,8 @@
       S = Object.assign({}, DEFAULTS, { pass: S.pass }, data, kv.pass ? { pass: kv.pass } : {});
       save(S); dialKey = ''; hands = {};
     } catch (e) {}
+    if (kv.lite === '1') { S.lite = true; save(S); }
+    if (kv.note) { noteText = kv.note.slice(0, 120); noteUntil = Date.now() + 90000; }
     history.replaceState(null, '', location.pathname + location.search);
   })();
 
