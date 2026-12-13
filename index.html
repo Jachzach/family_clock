@@ -17,10 +17,10 @@
   :root { --page: #1d1712; --page-text: #f3e6c8; --chip: rgba(243,230,200,.06); --chip-border: rgba(233,207,138,.2); --name-font: Georgia, serif; }
   * { box-sizing: border-box; }
   html, body { margin: 0; height: 100%; background: var(--page); color: var(--page-text); font-family: var(--name-font); overflow: hidden; -webkit-user-select: none; user-select: none; }
-  .wrap { display: flex; height: 100%; width: 100%; align-items: center; justify-content: center; gap: 2.5vmin; padding: 2vmin; }
+  .wrap { display: flex; height: 100%; width: 100%; align-items: center; justify-content: center; gap: 2vmin; padding: .5vmin; }
   html.port .wrap { flex-direction: column; }
   /* two stacked layers: the dial (drawn once) and the moving hands on top (redrawn alone) */
-  .dialbox { position: relative; width: min(92vmin, 100%); max-height: 92vh; aspect-ratio: 1 / 1; }
+  .dialbox { position: relative; width: min(99vmin, 100%); max-height: 99vh; aspect-ratio: 1 / 1; flex: none; }
   svg#clock { display: block; width: 100%; height: 100%; }
   svg#clockTop { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; will-change: transform; transform: translateZ(0); }
   .legend { display: grid; gap: .6em; font-size: clamp(14px, 2.2vmin, 22px); min-width: 14em; }
@@ -28,12 +28,22 @@
   .wrap.list-left { flex-direction: row-reverse; }
   html.port .wrap.list-left { flex-direction: column-reverse; }
   html.lite svg#clock, html.lite svg#clock *, html.lite svg#clockTop, html.lite svg#clockTop * { filter: none !important; }
-  html.port .legend { grid-template-columns: repeat(2, minmax(0, 1fr)); min-width: 0; width: min(92vmin, 100%); font-size: clamp(13px, 2.4vmin, 20px); }
+  html.port .legend { grid-template-columns: repeat(2, minmax(0, 1fr)); min-width: 0; width: min(99vmin, 100%); font-size: clamp(13px, 2.4vmin, 20px); }
+  /* "fit to wooden frame": dial and names placed exactly behind the windows */
+  html.framefit .wrap { display: block; position: relative; padding: 0; }
+  html.framefit .dialbox { position: absolute; max-height: none; }
+  html.framefit .legend { position: absolute; min-width: 0; align-content: center; overflow: hidden; }
+  html.guide .dialbox { outline: 2px dashed #ff5a36; outline-offset: -2px; border-radius: 50%; }
+  html.guide .legend { outline: 2px dashed #ff5a36; outline-offset: -2px; }
+  #dim { position: fixed; inset: 0; background: #000; opacity: 0; pointer-events: none; z-index: 4; transition: opacity 2s; }
+  .num-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px 10px; margin-top: 6px; }
+  .num-grid label { margin: 0; font-weight: 400; font-size: 12.5px; }
+  .num-grid input { width: 100%; }
   /* screen turned 90 degrees (monitor mounted on its side) */
   html.rot-cw body, html.rot-ccw body { position: fixed; top: 0; left: 0; width: 100vh; height: 100vw; transform-origin: top left; }
   html.rot-cw body { transform: translateY(100vh) rotate(-90deg); }   /* monitor turned clockwise: draw counter-clockwise */
   html.rot-ccw body { transform: translateX(100vw) rotate(90deg); }
-  html.rot-cw .dialbox, html.rot-ccw .dialbox { max-height: 92vw; }
+  html.rot-cw .dialbox, html.rot-ccw .dialbox { max-height: 99vw; }
   html.rot-cw .card, html.rot-ccw .card { width: min(560px, 94vh); max-height: 92vw; }
   .who { display: flex; align-items: center; gap: .6em; padding: .35em .7em; border-radius: .5em; background: var(--chip); border: 1px solid var(--chip-border); }
   .dot { width: 1.1em; height: 1.1em; border-radius: 50%; flex: none; }
@@ -87,6 +97,7 @@
   <div class="dialbox"><svg id="clock" viewBox="0 0 1000 1000" aria-label="Family location clock"></svg><svg id="clockTop" viewBox="0 0 1000 1000" aria-hidden="true"></svg></div>
   <div class="legend" id="legend"></div>
 </div>
+<div id="dim"></div>
 <div class="status" id="status">Not connected</div>
 <button class="gear" id="gear" title="Settings">⚙</button>
 
@@ -156,6 +167,41 @@
         </div>
         <label>Title in the middle (optional)</label>
         <input type="text" id="title" placeholder="e.g. Our Family">
+        <label>Message in the middle when someone arrives</label>
+        <div class="choices three" data-key="arriveMsg">
+          <button data-v="off">Off</button>
+          <button data-v="home">Arriving home</button>
+          <button data-v="any">Arriving anywhere</button>
+        </div>
+        <div class="times"><span>Show it for</span><input type="number" id="arriveSecs" min="5" max="3600" step="5" style="width:6em"><span>seconds</span></div>
+        <label>Dim the screen at night</label>
+        <div class="choices" data-key="dimOn">
+          <button data-v="false">Off</button>
+          <button data-v="true">On</button>
+        </div>
+        <div class="times"><span>From</span><input type="time" id="dimFrom" step="60"><span>to</span><input type="time" id="dimTo" step="60"><span>at</span><input type="number" id="dimLevel" min="5" max="95" step="5" style="width:4.5em"><span>% brightness</span></div>
+        <label>Layout</label>
+        <div class="choices" data-key="layout">
+          <button data-v="auto">Automatic<small>fits any screen</small></button>
+          <button data-v="frame">Fit to the wooden frame<small>dial and names behind the windows</small></button>
+        </div>
+        <div id="frameBox">
+          <p style="margin:6px 0 0">Measured across the screen held wide: left/right and up/down are where the centre sits, in % of the screen's width or height. Sizes are in % too.</p>
+          <div class="num-grid">
+            <label>Dial size (% of height)<input type="number" step="0.5" data-f="fDial"></label>
+            <label>Dial left/right (%)<input type="number" step="0.5" data-f="fDialX"></label>
+            <label>Dial up/down (%)<input type="number" step="0.5" data-f="fDialY"></label>
+            <label>Names left/right (%)<input type="number" step="0.5" data-f="fNamesX"></label>
+            <label>Names up/down (%)<input type="number" step="0.5" data-f="fNamesY"></label>
+            <label>Names width (% of width)<input type="number" step="0.5" data-f="fNamesW"></label>
+            <label>Names height (% of height)<input type="number" step="0.5" data-f="fNamesH"></label>
+          </div>
+          <div class="choices" data-key="fGuide" style="margin-top:8px">
+            <button data-v="false">Hide outlines</button>
+            <button data-v="true">Show outlines<small>dashed lines to line up with the windows</small></button>
+          </div>
+          <button class="small-btn" id="frameReset">Back to the frame's measurements</button>
+        </div>
         <label>Your own background picture (optional web address, e.g. face.png in the same GitHub folder)</label>
         <input type="text" id="faceImage" placeholder="face.png" autocapitalize="off" autocorrect="off">
       </div>
@@ -190,6 +236,13 @@
           <button data-v="false">Off<small>sounds at any time</small></button>
         </div>
         <div class="times"><span>From</span><input type="time" id="quietFrom" step="60"><span>to</span><input type="time" id="quietTo" step="60"></div>
+        <label>Hourly chime</label>
+        <div class="times"><select id="chime"></select><button class="small-btn" id="chimeTest" style="margin:0">▶</button></div>
+        <div class="choices" data-key="chimeCount" style="margin-top:8px">
+          <button data-v="false">Once each hour</button>
+          <button data-v="true">Count the hours<small>3 rings at 3 o'clock</small></button>
+        </div>
+        <p style="margin-top:10px">A "Lost" place in the list above works like any other place: pick a sound for it to be alerted when someone's phone stops reporting.</p>
         <p style="margin-top:10px">Want a special sound, like a school song for a college? Ask whoever set up your clock: they can add a sound file and pick it here as "Sound file".</p>
       </div>
       <div class="tab" data-tab="conn">
@@ -485,8 +538,9 @@
   // ---------------- settings (this device only) ----------------
   const KEY = 'family-clock-settings';
   try { if (!localStorage.getItem(KEY) && localStorage.getItem('weasley-clock-settings')) localStorage.setItem(KEY, localStorage.getItem('weasley-clock-settings')); } catch (e) {}
-  const DEFAULTS = { host: '', port: '8084', topic: 'clock/state', user: 'clock', pass: '', title: '', theme: 'enchanted', labels: 'curved', armNames: 'tag', depth: 'flat', showTime: false, legendPos: '', showArms: true, faceImage: '', order: null, peopleOrder: null, colors: {}, sound: 'home', soundType: 'doorbell', soundVol: 'medium', quietNight: true, rotate: 'none', lite: false, soundOn: true, placeSounds: {}, quietOn: true, quietFrom: '22:00', quietTo: '07:00', nameAnim: 'instant' };
+  const DEFAULTS = { host: '', port: '8084', topic: 'clock/state', user: 'clock', pass: '', title: '', theme: 'enchanted', labels: 'curved', armNames: 'tag', depth: 'flat', showTime: false, legendPos: '', showArms: true, faceImage: '', order: null, peopleOrder: null, colors: {}, sound: 'home', soundType: 'doorbell', soundVol: 'medium', quietNight: true, rotate: 'none', lite: false, soundOn: true, placeSounds: {}, quietOn: true, quietFrom: '22:00', quietTo: '07:00', nameAnim: 'instant', arriveMsg: 'off', arriveSecs: 60, dimOn: false, dimFrom: '22:00', dimTo: '07:00', dimLevel: 35, chime: 'none', chimeCount: false, layout: 'auto', fGuide: false, fDial: 101, fDialX: 28.5, fDialY: 50, fNamesX: 78.1, fNamesY: 50, fNamesW: 26.7, fNamesH: 55.8 };
   let mem = null;
+  const FRAME_DEFAULTS = { fDial: 101, fDialX: 28.5, fDialY: 50, fNamesX: 78.1, fNamesY: 50, fNamesW: 26.7, fNamesH: 55.8 };   // from the frame design: 7.4" dial window, 3.6" x 4.25" names window
   function migrate(s) {   // settings saved by older versions of this page
     if (s.sound === 'off') { s.soundOn = false; s.sound = 'home'; }
     if (s.quietNight === false) { s.quietOn = false; delete s.quietNight; }
@@ -530,7 +584,44 @@
     html.classList.toggle('port', port);
     document.querySelector('.wrap').classList.toggle('list-left', (S.legendPos === 'left') !== (S.rotate === 'ccw'));
   }
-  addEventListener('resize', applyRotation);
+  addEventListener('resize', () => { applyRotation(); applyLayout(); });
+
+  // Fit the names into a box: try 1-3 columns and pick the largest text that fits.
+  function fitLegend(w, h, maxFont) {
+    if (!legend.children.length || w <= 0 || h <= 0) return;
+    let best = { fs: 0, cols: 1 };
+    for (let cols = 1; cols <= 3; cols++) {
+      legend.style.gridTemplateColumns = `repeat(${cols}, minmax(0, 1fr))`;
+      let lo = 7, hi = maxFont;
+      for (let i = 0; i < 9; i++) { const m = (lo + hi) / 2; legend.style.fontSize = m + 'px'; if (legend.scrollHeight <= h + 1 && legend.scrollWidth <= w + 1) lo = m; else hi = m; }
+      if (lo > best.fs + .5) best = { fs: lo, cols };
+    }
+    legend.style.gridTemplateColumns = `repeat(${best.cols}, minmax(0, 1fr))`; legend.style.fontSize = best.fs + 'px';
+  }
+  function applyLayout() {
+    const html = document.documentElement, box = document.querySelector('.dialbox'), frame = S.layout === 'frame';
+    html.classList.toggle('framefit', frame); html.classList.toggle('guide', frame && !!S.fGuide);
+    const fb = document.getElementById('frameBox'); if (fb) fb.style.display = frame ? '' : 'none';
+    for (const k of ['left', 'top', 'width', 'height']) { box.style[k] = ''; legend.style[k] = ''; }
+    legend.style.fontSize = ''; legend.style.gridTemplateColumns = '';
+    const W = document.body.clientWidth, H = document.body.clientHeight, turned = S.rotate === 'cw' || S.rotate === 'ccw';
+    if (!frame) {
+      if (S.legendPos === 'off' || legend.children.length <= 4) return;
+      const d = box.getBoundingClientRect(), port = html.classList.contains('port');
+      const dw = turned ? d.height : d.width;   // dial size in page units
+      fitLegend(port ? W * .98 : Math.max(W - dw - W * .04, W * .22), port ? Math.max(H - dw - H * .03, H * .2) : H * .96, 22);
+      return;
+    }
+    // Frame positions are given for the screen held wide; turn them to match the screen direction.
+    const LW = turned ? H : W, LH = turned ? W : H, P = (v, d) => (Number(S[v]) || FRAME_DEFAULTS[v] || d) / 100;
+    const map = (fx, fy) => S.rotate === 'cw' ? [1 - fy, fx] : S.rotate === 'ccw' ? [fy, 1 - fx] : [fx, fy];
+    const ds = P('fDial', 100) * LH, [dx, dy] = map(P('fDialX', 28.5), P('fDialY', 50));
+    Object.assign(box.style, { width: ds + 'px', height: ds + 'px', left: (dx * W - ds / 2) + 'px', top: (dy * H - ds / 2) + 'px' });
+    let nw = P('fNamesW', 26.7) * LW, nh = P('fNamesH', 55.8) * LH; if (turned) [nw, nh] = [nh, nw];
+    const [nx, ny] = map(P('fNamesX', 78.1), P('fNamesY', 50));
+    Object.assign(legend.style, { width: nw + 'px', height: nh + 'px', left: (nx * W - nw / 2) + 'px', top: (ny * H - nh / 2) + 'px' });
+    fitLegend(nw, nh, 60);
+  }
 
   function drawDial(slots) {
     const T = theme();
@@ -772,6 +863,7 @@
       if (was !== undefined && was !== text) placeEffect(span, text);
       legend.appendChild(d);
     });
+    applyLayout();
     animate(true);
   }
 
@@ -886,12 +978,26 @@
     if (S.sound === 'any') return S.soundType || 'doorbell';   // older settings
     return isHome(place) ? (S.soundType || 'doorbell') : 'none';
   }
-  function inQuiet() {
-    if (!S.quietOn) return false;
+  function between(from, to) {          // is the time now between from and to ("22:30", "06:45"), across midnight too
     const mins = s => { const [hh, mm] = String(s || '0:0').split(':').map(Number); return (hh || 0) * 60 + (mm || 0); };
-    const d = new Date(), n = d.getHours() * 60 + d.getMinutes(), a = mins(S.quietFrom), b = mins(S.quietTo);
+    const d = new Date(), n = d.getHours() * 60 + d.getMinutes(), a = mins(from), b = mins(to);
     return a === b ? false : a < b ? (n >= a && n < b) : (n >= a || n < b);
   }
+  const inQuiet = () => !!S.quietOn && between(S.quietFrom, S.quietTo);
+  function updateDim() {
+    const on = !!S.dimOn && between(S.dimFrom, S.dimTo);
+    document.getElementById('dim').style.opacity = on ? String(1 - Math.min(95, Math.max(5, Number(S.dimLevel) || 35)) / 100) : '0';
+  }
+  let lastChime = -1;
+  function hourly() {
+    updateDim();
+    const d = new Date(); if (d.getMinutes() !== 0 || d.getHours() === lastChime) return;
+    lastChime = d.getHours();
+    if (!S.chime || S.chime === 'none' || !S.soundOn || inQuiet()) return;
+    const n = S.chimeCount ? (d.getHours() % 12 || 12) : 1;
+    for (let i = 0; i < n; i++) setTimeout(() => playSound(S.chime, true), i * 1500);
+  }
+  setInterval(hourly, 15000);
   function playSound(key, test) {
     if (!key || key === 'none' || key === 'file:') return;
     if (!test && (!S.soundOn || inQuiet())) return;
@@ -902,10 +1008,16 @@
     (SOUNDS[key] || SOUNDS.doorbell).play(c, out, c.currentTime + .05);
   }
   function soundFor(prev, state) {
-    if (demoMode || !prev) return;
+    if (!prev) return;
     const before = {}; (prev.people || []).forEach(p => { before[p.name] = p.place; });
-    const moved = (state.people || []).find(p => before[p.name] !== undefined && before[p.name] !== p.place && placeSound(p.place) !== 'none');
-    if (moved) playSound(placeSound(moved.place));
+    const changed = (state.people || []).filter(p => before[p.name] !== undefined && before[p.name] !== p.place);
+    const moved = changed.find(p => placeSound(p.place) !== 'none');
+    if (moved && !demoMode) playSound(placeSound(moved.place));
+    const shown = changed.filter(p => S.arriveMsg === 'any' || (S.arriveMsg === 'home' && isHome(p.place)));
+    if (shown.length) {
+      noteText = shown.slice(0, 2).map(p => p.name + (isHome(p.place) ? ' is home' : ' arrived at ' + p.place)).join('\n');
+      noteUntil = Date.now() + Math.max(5, Number(S.arriveSecs) || 60) * 1000; if (noteLayer) noteLayer.remove(); noteLayer = null;
+    }
   }
 
   function receive(state) {
@@ -966,10 +1078,11 @@
   }
 
   // ---------------- preview ----------------
+  let demoCount = 4;
   function startDemo() {
     stopSocket(); demoMode = true;
     const slots = ['Liverpool', 'Hamburg', 'London', 'Paris', 'Stockholm', 'New York', 'Hollywood', 'Tokyo', 'Manila', 'Melbourne', 'Traveling', 'Lost'];
-    const names = ['John', 'Paul', 'George', 'Ringo'];
+    const names = ['John', 'Paul', 'George', 'Ringo', 'Yoko', 'Linda', 'Pattie', 'Maureen', 'Brian', 'Stuart', 'Pete', 'Cynthia'].slice(0, Math.min(12, Math.max(1, demoCount)));
     const pick = () => ({ slots, people: names.map(nm => { const i = Math.random() < .3 ? 0 : Math.floor(Math.random() * slots.length); return { name: nm, place: slots[i], slot: i }; }), updated: new Date().toISOString() });
     receive(pick()); clearInterval(demoTimer); demoTimer = setInterval(() => receive(pick()), 6000);
   }
@@ -990,12 +1103,21 @@
   document.querySelectorAll('.choices[data-key] button').forEach(b => b.onclick = () => {
     const key = b.parentElement.dataset.key; let v = b.dataset.v;
     if (v === 'true') v = true; if (v === 'false') v = false;
-    S[key] = v; save(S); syncChoices(); dialKey = ''; render();
+    S[key] = v; save(S); syncChoices(); dialKey = ''; render(); applyLayout(); updateDim();
   });
   function syncChoices() {
     themeBox.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === S.theme));
     document.querySelectorAll('.choices[data-key]').forEach(box => box.querySelectorAll('button').forEach(b => b.classList.toggle('on', String(S[box.dataset.key]) === b.dataset.v)));
   }
+  const chimeSel = $('chime');
+  [['none', 'None'], ...Object.entries(SOUNDS).map(([k, s]) => [k, s.label])].forEach(([v, t]) => { const o = document.createElement('option'); o.value = v; o.textContent = t; chimeSel.appendChild(o); });
+  chimeSel.onchange = () => { S.chime = chimeSel.value; save(S); playSound(S.chime, true); };
+  $('chimeTest').onclick = () => playSound(S.chime === 'none' ? 'bell' : S.chime, true);
+  $('arriveSecs').onchange = e => { S.arriveSecs = Math.max(5, Number(e.target.value) || 60); save(S); };
+  for (const k of ['dimFrom', 'dimTo']) $(k).onchange = e => { S[k] = e.target.value || DEFAULTS[k]; save(S); updateDim(); };
+  $('dimLevel').onchange = e => { S.dimLevel = Number(e.target.value) || 35; save(S); updateDim(); };
+  document.querySelectorAll('[data-f]').forEach(inp => inp.onchange = () => { S[inp.dataset.f] = Number(inp.value); save(S); applyLayout(); });
+  $('frameReset').onclick = () => { Object.assign(S, FRAME_DEFAULTS); save(S); document.querySelectorAll('[data-f]').forEach(i => { i.value = S[i.dataset.f]; }); applyLayout(); };
   $('quietFrom').onchange = e => { S.quietFrom = e.target.value || '22:00'; save(S); };
   $('quietTo').onchange = e => { S.quietTo = e.target.value || '07:00'; save(S); };
   document.querySelectorAll('.choices[data-key="soundVol"] button').forEach(b => b.addEventListener('click', () => { const k = placeSound('Home'); playSound(k === 'none' ? 'doorbell' : k, true); }));
@@ -1054,6 +1176,9 @@
     S = load();
     for (const k of ['host', 'port', 'topic', 'user', 'pass', 'title', 'faceImage']) $(k).value = S[k] || '';
     $('quietFrom').value = S.quietFrom || '22:00'; $('quietTo').value = S.quietTo || '07:00';
+    $('dimFrom').value = S.dimFrom || '22:00'; $('dimTo').value = S.dimTo || '07:00'; $('dimLevel').value = S.dimLevel || 35;
+    $('arriveSecs').value = S.arriveSecs || 60; chimeSel.value = S.chime || 'none';
+    document.querySelectorAll('[data-f]').forEach(i => { i.value = S[i.dataset.f] !== undefined ? S[i.dataset.f] : FRAME_DEFAULTS[i.dataset.f]; });
     syncChoices(); renderLists(); msg.textContent = '';
     if (tab) showTab(tab);
     panel.classList.add('open');
@@ -1096,7 +1221,7 @@
     noteLayer = el('g', {}, topSvg);
     el('rect', { x: C - 340, y: C - h / 2, width: 680, height: h, rx: 28, fill: 'rgba(0,0,0,.8)', stroke: '#e9c86e', 'stroke-width': 3 }, noteLayer);
     lines.forEach((t, i) => {
-      const tx = el('text', { x: C, y: C - h / 2 + 72 + i * 58, 'text-anchor': 'middle', fill: '#f3e3b0', 'font-size': i === 0 ? 46 : 40, 'font-weight': i === 0 ? 700 : 400, 'font-family': 'system-ui, sans-serif' }, noteLayer);
+      const tx = el('text', { x: C, y: C - h / 2 + 72 + i * 58, 'text-anchor': 'middle', fill: '#f3e3b0', 'font-size': Math.min(i === 0 ? 46 : 40, 1150 / Math.max(10, t.length)), 'font-weight': i === 0 ? 700 : 400, 'font-family': 'system-ui, sans-serif' }, noteLayer);
       tx.textContent = t;
     });
   }
@@ -1121,13 +1246,14 @@
       save(S); dialKey = ''; hands = {};
     } catch (e) {}
     if (kv.lite === '1') { S.lite = true; save(S); }
-    if (kv.demo === '1') wantDemo = true;
+    if (Number(kv.demo) >= 1) { wantDemo = true; if (Number(kv.demo) > 1) demoCount = Number(kv.demo); }   // #demo=10 shows 10 sample people
     if (kv.note) { noteText = kv.note.slice(0, 120); noteUntil = Date.now() + 90000; }
     history.replaceState(null, '', location.pathname + location.search);
   })();
 
   // ---------------- start ----------------
   render();
+  updateDim(); applyLayout();
   if (wantDemo) startDemo(); else if (hasConnection()) connect(); else openPanel('conn');
   if (document.fonts) document.fonts.ready.then(() => { dialKey = ''; render(); });
 })();
