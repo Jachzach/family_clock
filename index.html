@@ -759,16 +759,24 @@
     if (animating && !force) return;
     if (animating) return;
     animating = true;
-    let last = performance.now();
+    // Each move eases in and out (slow start, slow finish). Longer swings take longer:
+    // about 1.6 s for a small move up to about 4 s for half way round. Timed by the clock,
+    // so a slow screen shows fewer in-between steps but still finishes on time.
+    const ease = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
     const tick = now => {
       let moving = false;
-      const dt = Math.min(Math.max((now || performance.now()) - last, 1), 5000); last = now || performance.now();
-      const k = 1 - Math.pow(0.93, dt / 16.7), nudge = 0.05 * dt / 16.7;
+      now = now || performance.now();
       for (const name in hands) {
         const h = hands[name];
         let a = angles[name];
-        const diff = ((h.target - a) % 360 + 540) % 360 - 180;
-        if (Math.abs(diff) > 0.05) { const st = diff * k + Math.sign(diff) * nudge; a += Math.abs(st) >= Math.abs(diff) ? diff : st; moving = true; } else a = h.target;
+        if (h.goal !== h.target) {                       // a new place: plan the move from where the hand is now
+          h.goal = h.target; h.from = a; h.t0 = now;
+          h.span = ((h.target - a) % 360 + 540) % 360 - 180;
+          h.dur = 1600 + Math.abs(h.span) / 180 * 2400;
+        }
+        if (h.t0 !== undefined && now - h.t0 < h.dur && Math.abs(h.span) > 0.05) {
+          a = h.from + h.span * ease((now - h.t0) / h.dur); moving = true;
+        } else a = h.target;
         angles[name] = a;
         h.g.setAttribute('transform', `rotate(${a.toFixed(2)} ${C} ${C})`);
         if (S.armNames === 'along') {
