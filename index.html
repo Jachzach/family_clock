@@ -48,6 +48,9 @@
   .who { display: flex; align-items: center; gap: .6em; padding: .35em .7em; border-radius: .5em; background: var(--chip); border: 1px solid var(--chip-border); }
   .dot { width: 1.1em; height: 1.1em; border-radius: 50%; flex: none; }
   .who b { font-weight: 600; } .who span { opacity: .78; }
+  .who > div:last-child { min-width: 0; }
+  .who b, .who span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: inline-block; max-width: 100%; vertical-align: top; }
+  .legend { grid-auto-rows: 1fr; }
   .status { position: fixed; left: 1.2vmin; bottom: 1vmin; font-size: 12px; opacity: .5; font-family: system-ui, sans-serif; }
   .status.bad { opacity: .9; color: #e2603f; }
   .gear { position: fixed; right: .6vmin; bottom: .2vmin; font-size: 22px; opacity: .3; background: none; border: 0; color: var(--page-text); padding: 10px; cursor: pointer; }
@@ -55,6 +58,21 @@
 
   .panel { position: fixed; inset: 0; display: none; align-items: center; justify-content: center; background: rgba(10,8,6,.7); z-index: 5; }
   .panel.open { display: flex; }
+  .card .x { position: absolute; top: 12px; right: 14px; width: 36px; height: 36px; border: 0; border-radius: 50%; background: #efe6d2; font-size: 22px; line-height: 1; cursor: pointer; color: #2b2116; }
+  .card header { position: relative; }
+  /* settings open beside the clock (or below it on phones) so every change shows live */
+  @media (min-width: 900px) {
+    .panel { justify-content: flex-end; background: transparent; pointer-events: none; }
+    .panel .card { pointer-events: auto; margin-right: 16px; width: min(460px, 40vw); max-height: 96vh; }
+    html.editing .wrap { width: calc(100% - min(460px, 40vw) - 16px); }
+  }
+  @media (max-width: 899px) {
+    .panel { align-items: flex-end; background: rgba(10,8,6,.2); }
+    .panel .card { width: 100%; max-height: 60vh; border-radius: 14px 14px 0 0; }
+    html.editing .wrap { height: 40vh; }
+    html.editing .dialbox { max-height: 38vh; width: min(38vh, 100%); }
+    html.editing:not(.framefit) .legend { display: none; }
+  }
   .card { background: #fbf7ee; color: #2b2116; width: min(560px, 94vw); max-height: 92vh; display: flex; flex-direction: column; border-radius: 14px; box-shadow: 0 20px 60px rgba(0,0,0,.6); font-family: system-ui, -apple-system, sans-serif; overflow: hidden; }
   .card header { padding: 18px 22px 0; }
   .card h2 { margin: 0 0 10px; font-size: 20px; }
@@ -104,7 +122,7 @@
 <div class="panel" id="panel">
   <div class="card">
     <header>
-      <h2>Clock settings</h2>
+      <h2>Clock settings</h2><button class="x" id="closePanel" aria-label="Close settings">×</button>
       <div class="tabs" id="tabs">
         <button data-tab="look" class="on">Look</button>
         <button data-tab="places">Places</button>
@@ -183,7 +201,7 @@
         <label>Layout</label>
         <div class="choices" data-key="layout">
           <button data-v="auto">Automatic<small>fits any screen</small></button>
-          <button data-v="frame">Fit to the wooden frame<small>dial and names behind the windows</small></button>
+          <button data-v="frame">Maximize view<small>dial and names sized to the frame's windows</small></button>
         </div>
         <div id="frameBox">
           <p style="margin:6px 0 0">Measured across the screen held wide: left/right and up/down are where the centre sits, in % of the screen's width or height. Sizes are in % too.</p>
@@ -538,9 +556,9 @@
   // ---------------- settings (this device only) ----------------
   const KEY = 'family-clock-settings';
   try { if (!localStorage.getItem(KEY) && localStorage.getItem('weasley-clock-settings')) localStorage.setItem(KEY, localStorage.getItem('weasley-clock-settings')); } catch (e) {}
-  const DEFAULTS = { host: '', port: '8084', topic: 'clock/state', user: 'clock', pass: '', title: '', theme: 'enchanted', labels: 'curved', armNames: 'tag', depth: 'flat', showTime: false, legendPos: '', showArms: true, faceImage: '', order: null, peopleOrder: null, colors: {}, sound: 'home', soundType: 'doorbell', soundVol: 'medium', quietNight: true, rotate: 'none', lite: false, soundOn: true, placeSounds: {}, quietOn: true, quietFrom: '22:00', quietTo: '07:00', nameAnim: 'instant', arriveMsg: 'off', arriveSecs: 60, dimOn: false, dimFrom: '22:00', dimTo: '07:00', dimLevel: 35, chime: 'none', chimeCount: false, layout: 'auto', fGuide: false, fDial: 101, fDialX: 28.5, fDialY: 50, fNamesX: 78.1, fNamesY: 50, fNamesW: 26.7, fNamesH: 55.8 };
+  const DEFAULTS = { host: '', port: '8084', topic: 'clock/state', user: 'clock', pass: '', title: '', theme: 'enchanted', labels: 'curved', armNames: 'tag', depth: 'flat', showTime: false, legendPos: '', showArms: true, faceImage: '', order: null, peopleOrder: null, colors: {}, sound: 'home', soundType: 'doorbell', soundVol: 'medium', quietNight: true, rotate: 'none', lite: false, soundOn: true, placeSounds: {}, quietOn: true, quietFrom: '22:00', quietTo: '07:00', nameAnim: 'instant', arriveMsg: 'off', arriveSecs: 60, dimOn: false, dimFrom: '22:00', dimTo: '07:00', dimLevel: 35, chime: 'none', chimeCount: false, layout: 'auto', fGuide: false, fDial: 101, fDialX: 28.5, fDialY: 50, fNamesX: 81.5, fNamesY: 50, fNamesW: 34.1, fNamesH: 55.8 };
   let mem = null;
-  const FRAME_DEFAULTS = { fDial: 101, fDialX: 28.5, fDialY: 50, fNamesX: 78.1, fNamesY: 50, fNamesW: 26.7, fNamesH: 55.8 };   // from the frame design: 7.4" dial window, 3.6" x 4.25" names window
+  const FRAME_DEFAULTS = { fDial: 101, fDialX: 28.5, fDialY: 50, fNamesX: 81.5, fNamesY: 50, fNamesW: 34.1, fNamesH: 55.8 };   // from the frame design: 7.4" dial window, 4.6" x 4.25" names window
   function migrate(s) {   // settings saved by older versions of this page
     if (s.sound === 'off') { s.soundOn = false; s.sound = 'home'; }
     if (s.quietNight === false) { s.quietOn = false; delete s.quietNight; }
@@ -593,7 +611,9 @@
     for (let cols = 1; cols <= 3; cols++) {
       legend.style.gridTemplateColumns = `repeat(${cols}, minmax(0, 1fr))`;
       let lo = 7, hi = maxFont;
-      for (let i = 0; i < 9; i++) { const m = (lo + hi) / 2; legend.style.fontSize = m + 'px'; if (legend.scrollHeight <= h + 1 && legend.scrollWidth <= w + 1) lo = m; else hi = m; }
+      const fits = () => legend.scrollHeight <= h + 1 && legend.scrollWidth <= w + 1 &&
+        [...legend.querySelectorAll('.who b, .who span')].every(e => e.scrollWidth <= e.clientWidth + 1);   // no cut-off names
+      for (let i = 0; i < 9; i++) { const m = (lo + hi) / 2; legend.style.fontSize = m + 'px'; if (fits()) lo = m; else hi = m; }
       if (lo > best.fs + .5) best = { fs: lo, cols };
     }
     legend.style.gridTemplateColumns = `repeat(${best.cols}, minmax(0, 1fr))`; legend.style.fontSize = best.fs + 'px';
@@ -604,12 +624,12 @@
     const fb = document.getElementById('frameBox'); if (fb) fb.style.display = frame ? '' : 'none';
     for (const k of ['left', 'top', 'width', 'height']) { box.style[k] = ''; legend.style[k] = ''; }
     legend.style.fontSize = ''; legend.style.gridTemplateColumns = '';
-    const W = document.body.clientWidth, H = document.body.clientHeight, turned = S.rotate === 'cw' || S.rotate === 'ccw';
+    const wrap = document.querySelector('.wrap'), W = wrap.clientWidth, H = wrap.clientHeight, turned = S.rotate === 'cw' || S.rotate === 'ccw';
     if (!frame) {
-      if (S.legendPos === 'off' || legend.children.length <= 4) return;
+      if (S.legendPos === 'off' || !legend.children.length) return;
       const d = box.getBoundingClientRect(), port = html.classList.contains('port');
       const dw = turned ? d.height : d.width;   // dial size in page units
-      fitLegend(port ? W * .98 : Math.max(W - dw - W * .04, W * .22), port ? Math.max(H - dw - H * .03, H * .2) : H * .96, 22);
+      fitLegend(port ? W * .98 : Math.max(W - dw - W * .05, W * .22), port ? Math.max(H - dw - H * .03, H * .2) : H * .96, 34);
       return;
     }
     // Frame positions are given for the screen held wide; turn them to match the screen direction.
@@ -617,8 +637,8 @@
     const map = (fx, fy) => S.rotate === 'cw' ? [1 - fy, fx] : S.rotate === 'ccw' ? [fy, 1 - fx] : [fx, fy];
     const ds = P('fDial', 100) * LH, [dx, dy] = map(P('fDialX', 28.5), P('fDialY', 50));
     Object.assign(box.style, { width: ds + 'px', height: ds + 'px', left: (dx * W - ds / 2) + 'px', top: (dy * H - ds / 2) + 'px' });
-    let nw = P('fNamesW', 26.7) * LW, nh = P('fNamesH', 55.8) * LH; if (turned) [nw, nh] = [nh, nw];
-    const [nx, ny] = map(P('fNamesX', 78.1), P('fNamesY', 50));
+    let nw = P('fNamesW', 34.1) * LW, nh = P('fNamesH', 55.8) * LH; if (turned) [nw, nh] = [nh, nw];
+    const [nx, ny] = map(P('fNamesX', 81.5), P('fNamesY', 50));
     Object.assign(legend.style, { width: nw + 'px', height: nh + 'px', left: (nx * W - nw / 2) + 'px', top: (ny * H - nh / 2) + 'px' });
     fitLegend(nw, nh, 60);
   }
@@ -988,6 +1008,19 @@
     const on = !!S.dimOn && between(S.dimFrom, S.dimTo);
     document.getElementById('dim').style.opacity = on ? String(1 - Math.min(95, Math.max(5, Number(S.dimLevel) || 35)) / 100) : '0';
   }
+  // A quick sample of what a setting does, shown on the clock beside the settings.
+  function sample(key) {
+    if (key === 'nameAnim') document.querySelectorAll('.who span').forEach(s => placeEffect(s, s.textContent));
+    if (key === 'arriveMsg' && S.arriveMsg !== 'off') {
+      const p = (lastState && lastState.people && lastState.people[0]) || { name: 'John' };
+      noteText = S.arriveMsg === 'home' ? p.name + ' is home' : p.name + ' arrived at Work'; noteUntil = Date.now() + 4000;
+      if (noteLayer) noteLayer.remove(); noteLayer = null;
+    }
+    if (key === 'dimOn' && S.dimOn) {
+      document.getElementById('dim').style.opacity = String(1 - (Number(S.dimLevel) || 35) / 100);
+      setTimeout(updateDim, 3000);
+    }
+  }
   let lastChime = -1;
   function hourly() {
     updateDim();
@@ -1103,7 +1136,7 @@
   document.querySelectorAll('.choices[data-key] button').forEach(b => b.onclick = () => {
     const key = b.parentElement.dataset.key; let v = b.dataset.v;
     if (v === 'true') v = true; if (v === 'false') v = false;
-    S[key] = v; save(S); syncChoices(); dialKey = ''; render(); applyLayout(); updateDim();
+    S[key] = v; save(S); syncChoices(); dialKey = ''; render(); applyLayout(); updateDim(); sample(key);
   });
   function syncChoices() {
     themeBox.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === S.theme));
@@ -1115,7 +1148,7 @@
   $('chimeTest').onclick = () => playSound(S.chime === 'none' ? 'bell' : S.chime, true);
   $('arriveSecs').onchange = e => { S.arriveSecs = Math.max(5, Number(e.target.value) || 60); save(S); };
   for (const k of ['dimFrom', 'dimTo']) $(k).onchange = e => { S[k] = e.target.value || DEFAULTS[k]; save(S); updateDim(); };
-  $('dimLevel').onchange = e => { S.dimLevel = Number(e.target.value) || 35; save(S); updateDim(); };
+  $('dimLevel').onchange = e => { S.dimLevel = Number(e.target.value) || 35; save(S); if (S.dimOn) sample('dimOn'); else updateDim(); };
   document.querySelectorAll('[data-f]').forEach(inp => inp.onchange = () => { S[inp.dataset.f] = Number(inp.value); save(S); applyLayout(); });
   $('frameReset').onclick = () => { Object.assign(S, FRAME_DEFAULTS); save(S); document.querySelectorAll('[data-f]').forEach(i => { i.value = S[i.dataset.f]; }); applyLayout(); };
   $('quietFrom').onchange = e => { S.quietFrom = e.target.value || '22:00'; save(S); };
@@ -1185,6 +1218,9 @@
   }
   $('gear').onclick = () => openPanel();
   panel.addEventListener('click', e => { if (e.target === panel) panel.classList.remove('open'); });
+  $('closePanel').onclick = () => panel.classList.remove('open');
+  new MutationObserver(() => { document.documentElement.classList.toggle('editing', panel.classList.contains('open')); applyLayout(); })
+    .observe(panel, { attributes: true, attributeFilter: ['class'] });
   $('saveConnect').onclick = () => {
     for (const k of ['host', 'port', 'topic', 'user', 'pass']) S[k] = $(k).value.trim();
     if (!S.port) S.port = '8084'; if (!S.topic) S.topic = 'clock/state';
