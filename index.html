@@ -7,6 +7,8 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src wss:; object-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Family Clock</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -16,13 +18,19 @@
   * { box-sizing: border-box; }
   html, body { margin: 0; height: 100%; background: var(--page); color: var(--page-text); font-family: var(--name-font); overflow: hidden; -webkit-user-select: none; user-select: none; }
   .wrap { display: flex; height: 100%; width: 100%; align-items: center; justify-content: center; gap: 2.5vmin; padding: 2vmin; }
-  @media (orientation: portrait) { .wrap { flex-direction: column; } }
+  html.port .wrap { flex-direction: column; }
   svg#clock { width: min(92vmin, 100%); height: auto; max-height: 92vh; }
   .legend { display: grid; gap: .6em; font-size: clamp(14px, 2.2vmin, 22px); min-width: 14em; }
   .legend.hidden { display: none; }
   .wrap.list-left { flex-direction: row-reverse; }
-  @media (orientation: portrait) { .wrap.list-left { flex-direction: column-reverse; } }
-  @media (orientation: portrait) { .legend { grid-template-columns: repeat(2, minmax(0, 1fr)); min-width: 0; width: min(92vmin, 100%); font-size: clamp(13px, 2.4vmin, 20px); } }
+  html.port .wrap.list-left { flex-direction: column-reverse; }
+  html.port .legend { grid-template-columns: repeat(2, minmax(0, 1fr)); min-width: 0; width: min(92vmin, 100%); font-size: clamp(13px, 2.4vmin, 20px); }
+  /* screen turned 90 degrees (monitor mounted on its side) */
+  html.rot-cw body, html.rot-ccw body { position: fixed; top: 0; left: 0; width: 100vh; height: 100vw; transform-origin: top left; }
+  html.rot-cw body { transform: translateY(100vh) rotate(-90deg); }   /* monitor turned clockwise: draw counter-clockwise */
+  html.rot-ccw body { transform: translateX(100vw) rotate(90deg); }
+  html.rot-cw svg#clock, html.rot-ccw svg#clock { max-height: 92vw; }
+  html.rot-cw .card, html.rot-ccw .card { width: min(560px, 94vh); max-height: 92vw; }
   .who { display: flex; align-items: center; gap: .6em; padding: .35em .7em; border-radius: .5em; background: var(--chip); border: 1px solid var(--chip-border); }
   .dot { width: 1.1em; height: 1.1em; border-radius: 50%; flex: none; }
   .who b { font-weight: 600; } .who span { opacity: .78; }
@@ -119,6 +127,12 @@
           <button data-v="right">Right</button>
           <button data-v="left">Left</button>
           <button data-v="off">Hide<small>dial only</small></button>
+        </div>
+        <label>Screen direction</label>
+        <div class="choices three" data-key="rotate">
+          <button data-v="none">Normal</button>
+          <button data-v="cw">Turned right<small>monitor rotated clockwise</small></button>
+          <button data-v="ccw">Turned left<small>rotated counter-clockwise</small></button>
         </div>
         <label>Title in the middle (optional)</label>
         <input type="text" id="title" placeholder="e.g. Our Family">
@@ -451,7 +465,7 @@
   // ---------------- settings (this device only) ----------------
   const KEY = 'family-clock-settings';
   try { if (!localStorage.getItem(KEY) && localStorage.getItem('weasley-clock-settings')) localStorage.setItem(KEY, localStorage.getItem('weasley-clock-settings')); } catch (e) {}
-  const DEFAULTS = { host: '', port: '8084', topic: 'clock/state', user: 'clock', pass: '', title: '', theme: 'enchanted', labels: 'curved', armNames: 'tag', depth: 'flat', showTime: false, legendPos: '', showArms: true, faceImage: '', order: null, peopleOrder: null, colors: {}, sound: 'home', soundType: 'doorbell', soundVol: 'medium', quietNight: true };
+  const DEFAULTS = { host: '', port: '8084', topic: 'clock/state', user: 'clock', pass: '', title: '', theme: 'enchanted', labels: 'curved', armNames: 'tag', depth: 'flat', showTime: false, legendPos: '', showArms: true, faceImage: '', order: null, peopleOrder: null, colors: {}, sound: 'home', soundType: 'doorbell', soundVol: 'medium', quietNight: true, rotate: 'none' };
   let mem = null;
   function load() { let s = null; try { s = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) {} return Object.assign({}, DEFAULTS, s || mem || {}); }
   function save(s) { mem = s; try { localStorage.setItem(KEY, JSON.stringify(s)); } catch (e) {} }
@@ -476,11 +490,21 @@
   function applyPageTheme(T) {
     const r = document.documentElement.style;
     r.setProperty('--page', T.page); r.setProperty('--page-text', T.pageText); r.setProperty('--chip', T.chip); r.setProperty('--chip-border', T.chipBorder); r.setProperty('--name-font', T.nameFont);
-    document.body.style.background = T.page;
+    document.body.style.background = T.page; document.documentElement.style.background = T.page;
     if (!S.legendPos) S.legendPos = S.showLegend === false ? 'off' : 'right';   // older saved settings
     legend.classList.toggle('hidden', S.legendPos === 'off');
-    document.querySelector('.wrap').classList.toggle('list-left', S.legendPos === 'left');
+    applyRotation();
   }
+  // Turning the screen keeps the list on the same physical side of the frame:
+  // turned right puts the "right" list below the dial, turned left puts it above.
+  function applyRotation() {
+    const html = document.documentElement, turned = S.rotate === 'cw' || S.rotate === 'ccw';
+    html.classList.toggle('rot-cw', S.rotate === 'cw'); html.classList.toggle('rot-ccw', S.rotate === 'ccw');
+    const port = turned ? innerWidth > innerHeight : innerHeight > innerWidth;
+    html.classList.toggle('port', port);
+    document.querySelector('.wrap').classList.toggle('list-left', (S.legendPos === 'left') !== (S.rotate === 'ccw'));
+  }
+  addEventListener('resize', applyRotation);
 
   function drawDial(slots) {
     const T = theme();
