@@ -1018,24 +1018,26 @@
   // ---------------- settings handed over in the page address ----------------
   // The wooden frame starts the page as  ...#setup=<setup code>&pass=<password>  so it needs no
   // keyboard and gets its settings back after every power cut. The address is cleaned right away.
+  let wantDemo = false;
   (function fromAddress() {
-    if (!/[#&]setup=/.test(location.hash)) return;
+    if (!/[#&](setup|demo|lite)=/.test(location.hash)) return;
     const kv = {};
     location.hash.slice(1).split('&').forEach(p => { const i = p.indexOf('='); if (i > 0) { try { kv[p.slice(0, i)] = decodeURIComponent(p.slice(i + 1)); } catch (e) {} } });
-    try {
+    if (kv.setup) try {
       const data = JSON.parse(decodeURIComponent(escape(atob(kv.setup.trim()))));
       delete data.pass;
       S = Object.assign({}, DEFAULTS, { pass: S.pass }, data, kv.pass ? { pass: kv.pass } : {});
       save(S); dialKey = ''; hands = {};
     } catch (e) {}
     if (kv.lite === '1') { S.lite = true; save(S); }
+    if (kv.demo === '1') wantDemo = true;
     if (kv.note) { noteText = kv.note.slice(0, 120); noteUntil = Date.now() + 90000; }
     history.replaceState(null, '', location.pathname + location.search);
   })();
 
   // ---------------- start ----------------
   render();
-  if (hasConnection()) connect(); else openPanel('conn');
+  if (wantDemo) startDemo(); else if (hasConnection()) connect(); else openPanel('conn');
   if (document.fonts) document.fonts.ready.then(() => { dialKey = ''; render(); });
 })();
 </script>
