@@ -987,6 +987,22 @@
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { wake(); if (!demoMode && hasConnection() && (!ws || ws.readyState > 1)) connect(); } });
   wake();
 
+  // ---------------- settings handed over in the page address ----------------
+  // The wooden frame starts the page as  ...#setup=<setup code>&pass=<password>  so it needs no
+  // keyboard and gets its settings back after every power cut. The address is cleaned right away.
+  (function fromAddress() {
+    if (!/[#&]setup=/.test(location.hash)) return;
+    const kv = {};
+    location.hash.slice(1).split('&').forEach(p => { const i = p.indexOf('='); if (i > 0) { try { kv[p.slice(0, i)] = decodeURIComponent(p.slice(i + 1)); } catch (e) {} } });
+    try {
+      const data = JSON.parse(decodeURIComponent(escape(atob(kv.setup.trim()))));
+      delete data.pass;
+      S = Object.assign({}, DEFAULTS, { pass: S.pass }, data, kv.pass ? { pass: kv.pass } : {});
+      save(S); dialKey = ''; hands = {};
+    } catch (e) {}
+    history.replaceState(null, '', location.pathname + location.search);
+  })();
+
   // ---------------- start ----------------
   render();
   if (hasConnection()) connect(); else openPanel('conn');
