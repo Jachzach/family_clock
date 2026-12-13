@@ -8,7 +8,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="robots" content="noindex, nofollow">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src wss:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src wss:; media-src 'self' https: data: blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Family Clock</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -67,6 +67,11 @@
   .item { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-bottom: 1px solid #efe6d4; background: #fff; font-size: 14px; }
   .item:last-child { border-bottom: 0; }
   .item .grow { flex: 1; }
+  .item.snd { flex-wrap: wrap; }
+  .item select { font-size: 13px; padding: 4px; border: 1px solid #d9cbb0; border-radius: 6px; background: #fff; max-width: 50%; }
+  .item input.file { flex-basis: 100%; font-size: 13px; }
+  .times { display: flex; align-items: center; gap: 8px; margin-top: 8px; font-size: 14px; }
+  .times input { width: auto; }
   .item .num { width: 1.6em; color: #9a8a70; font-size: 12px; text-align: right; }
   .item button { width: 34px; height: 30px; border: 1px solid #d9cbb0; background: #faf6ec; border-radius: 6px; cursor: pointer; font-size: 14px; }
   .item input[type=color] { width: 34px; height: 30px; padding: 0; border: 1px solid #d9cbb0; border-radius: 6px; background: none; }
@@ -132,6 +137,12 @@
           <button data-v="left">Left</button>
           <button data-v="off">Hide<small>dial only</small></button>
         </div>
+        <label>When a place changes in the side list</label>
+        <div class="choices three" data-key="nameAnim">
+          <button data-v="instant">Instant</button>
+          <button data-v="fade">Fade in</button>
+          <button data-v="scramble">Letter scramble</button>
+        </div>
         <label>Graphics</label>
         <div class="choices" data-key="lite">
           <button data-v="false">Full effects</button>
@@ -159,27 +170,27 @@
         <button class="small-btn" id="resetPeople">Reset colours and order</button>
       </div>
       <div class="tab" data-tab="sounds">
-        <p>Sounds play on this screen only. Each device keeps its own choice.</p>
-        <label>Play a sound when</label>
-        <div class="choices three" data-key="sound">
-          <button data-v="off">Never<small>sounds off</small></button>
-          <button data-v="home">Someone gets home</button>
-          <button data-v="any">Anyone moves<small>to any place</small></button>
+        <p>Sounds play on this screen only. Each screen keeps its own choices.</p>
+        <label>Sounds</label>
+        <div class="choices" data-key="soundOn">
+          <button data-v="true">On</button>
+          <button data-v="false">Off</button>
         </div>
-        <label>Sound (tap to hear it)</label>
-        <div class="choices" id="soundChoices"></div>
+        <label>Sound for each place (plays when someone arrives there; ▶ to hear it)</label>
+        <div class="list" id="soundList"></div>
         <label>Volume</label>
         <div class="choices three" data-key="soundVol">
           <button data-v="quiet">Quiet</button>
           <button data-v="medium">Medium</button>
           <button data-v="loud">Loud</button>
         </div>
-        <label>At night (10 pm to 7 am)</label>
-        <div class="choices" data-key="quietNight">
-          <button data-v="true">Stay quiet</button>
-          <button data-v="false">Play sounds anyway</button>
+        <label>Quiet hours</label>
+        <div class="choices" data-key="quietOn">
+          <button data-v="true">On<small>no sounds between these times</small></button>
+          <button data-v="false">Off<small>sounds at any time</small></button>
         </div>
-        <button class="small-btn" id="testSound">Play test sound</button>
+        <div class="times"><span>From</span><input type="time" id="quietFrom" step="60"><span>to</span><input type="time" id="quietTo" step="60"></div>
+        <p style="margin-top:10px">Want a special sound, like a school song for a college? Ask whoever set up your clock: they can add a sound file and pick it here as "Sound file".</p>
       </div>
       <div class="tab" data-tab="conn">
         <p>Saved on this device only. Use the read-only <b>clock</b> login.</p>
@@ -474,9 +485,14 @@
   // ---------------- settings (this device only) ----------------
   const KEY = 'family-clock-settings';
   try { if (!localStorage.getItem(KEY) && localStorage.getItem('weasley-clock-settings')) localStorage.setItem(KEY, localStorage.getItem('weasley-clock-settings')); } catch (e) {}
-  const DEFAULTS = { host: '', port: '8084', topic: 'clock/state', user: 'clock', pass: '', title: '', theme: 'enchanted', labels: 'curved', armNames: 'tag', depth: 'flat', showTime: false, legendPos: '', showArms: true, faceImage: '', order: null, peopleOrder: null, colors: {}, sound: 'home', soundType: 'doorbell', soundVol: 'medium', quietNight: true, rotate: 'none', lite: false };
+  const DEFAULTS = { host: '', port: '8084', topic: 'clock/state', user: 'clock', pass: '', title: '', theme: 'enchanted', labels: 'curved', armNames: 'tag', depth: 'flat', showTime: false, legendPos: '', showArms: true, faceImage: '', order: null, peopleOrder: null, colors: {}, sound: 'home', soundType: 'doorbell', soundVol: 'medium', quietNight: true, rotate: 'none', lite: false, soundOn: true, placeSounds: {}, quietOn: true, quietFrom: '22:00', quietTo: '07:00', nameAnim: 'instant' };
   let mem = null;
-  function load() { let s = null; try { s = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) {} return Object.assign({}, DEFAULTS, s || mem || {}); }
+  function migrate(s) {   // settings saved by older versions of this page
+    if (s.sound === 'off') { s.soundOn = false; s.sound = 'home'; }
+    if (s.quietNight === false) { s.quietOn = false; delete s.quietNight; }
+    return s;
+  }
+  function load() { let s = null; try { s = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) {} return migrate(Object.assign({}, DEFAULTS, s || mem || {})); }
   function save(s) { mem = s; try { localStorage.setItem(KEY, JSON.stringify(s)); } catch (e) {} }
   let S = load();
   if (!THEMES[S.theme]) S.theme = 'enchanted';
@@ -705,13 +721,14 @@
         seen.add(p.name);
         let h = hands[p.name];
         if (!h) {
-          const g = el('g', {}, handsLayer);
+          const box = el('g', {}, handsLayer);       // one person's arm and name tag, kept together
+          const g = el('g', {}, box);
           const path = el('path', {}, g);
           const armText = el('text', { 'text-anchor': 'middle', 'dominant-baseline': 'central', 'font-family': T.nameFont, 'font-weight': T.weight >= 600 ? 700 : 600 }, g);
-          const tag = el('g', {}, tagsLayer);
+          const tag = el('g', {}, box);
           const circle = el('circle', { r: 34 }, tag);
           const t = el('text', { 'text-anchor': 'middle', 'dominant-baseline': 'central', 'font-family': T.nameFont, 'font-weight': T.weight >= 600 ? 700 : 600 }, tag);
-          h = hands[p.name] = { g, path, armText, tag, circle, t };
+          h = hands[p.name] = { box, g, path, armText, tag, circle, t };
           if (angles[p.name] === undefined) angles[p.name] = target - 40;
         }
         h.target = target; h.len = len;
@@ -740,7 +757,8 @@
         }
       });
     });
-    for (const name in hands) if (!seen.has(name)) { hands[name].g.remove(); hands[name].tag.remove(); delete hands[name]; }
+    for (const name in hands) if (!seen.has(name)) { hands[name].box.remove(); delete hands[name]; }
+    Object.values(hands).sort((a, b) => b.len - a.len).forEach(x => handsLayer.appendChild(x.box));   // shortest arm on top
 
     legend.innerHTML = '';
     order.forEach(name => {
@@ -748,12 +766,32 @@
       const d = document.createElement('div'); d.className = 'who';
       d.innerHTML = '<div class="dot"></div><div><b></b><br><span></span></div>';
       d.querySelector('.dot').style.background = colorOf(name);
-      d.querySelector('b').textContent = name; d.querySelector('span').textContent = !p.detail ? p.place : (p.detail.toLowerCase().includes(String(p.place).toLowerCase()) ? p.detail : `${p.place} · ${p.detail}`);
+      const text = !p.detail ? p.place : (p.detail.toLowerCase().includes(String(p.place).toLowerCase()) ? p.detail : `${p.place} · ${p.detail}`);
+      const span = d.querySelector('span'); d.querySelector('b').textContent = name; span.textContent = text;
+      const was = legendText[name]; legendText[name] = text;
+      if (was !== undefined && was !== text) placeEffect(span, text);
       legend.appendChild(d);
     });
     animate(true);
   }
 
+  const legendText = {};
+  function placeEffect(span, to) {
+    if (S.nameAnim === 'fade') {
+      span.style.transition = 'none'; span.style.opacity = '0'; void span.offsetWidth;
+      span.style.transition = 'opacity 1s ease'; span.style.opacity = '';
+    } else if (S.nameAnim === 'scramble') {
+      const t0 = performance.now(), dur = 1400, up = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ', low = up.toLowerCase(), chars = Array.from(to);
+      const step = () => {
+        if (!span.isConnected) return;
+        const p = (performance.now() - t0) / dur;
+        if (p >= 1) { span.textContent = to; return; }
+        span.textContent = chars.map((ch, i) => !/[a-z]/i.test(ch) || p > .2 + .8 * i / chars.length ? ch : (ch === ch.toUpperCase() ? up : low)[Math.floor(Math.random() * 26)]).join('');
+        setTimeout(step, 70);
+      };
+      setTimeout(step, 0);   // start once the new line is on screen
+    }
+  }
   let animating = false;
   function animate(force) {
     if (animating && !force) return;
@@ -818,26 +856,56 @@
     o.connect(a); a.connect(out); o.start(t); o.stop(t + dur + .05);
   }
   function bell(c, out, f, t, dur, g) { [[1, 1], [2, .45], [2.76, .3], [5.4, .12]].forEach(([m, a]) => tone(c, out, f * m, t, dur / Math.sqrt(m), 'sine', (g || 1) * a)); }
-  const SOUNDS = {
-    doorbell: { label: 'Doorbell', sub: 'ding-dong', play: (c, o, t) => { bell(c, o, 659.25, t, 1.4); bell(c, o, 523.25, t + .55, 1.9); } },
-    chimes: { label: 'Chimes', sub: 'three rising notes', play: (c, o, t) => [523.25, 659.25, 783.99].forEach((f, i) => bell(c, o, f, t + i * .28, 1.6, .8)) },
-    bell: { label: 'Bell', sub: 'one soft ring', play: (c, o, t) => bell(c, o, 440, t, 2.8) },
-    knock: { label: 'Knock', sub: 'two taps on wood', play: (c, o, t) => [0, .2].forEach(d => { tone(c, o, 150, t + d, .12, 'sine', 1); tone(c, o, 95, t + d, .18, 'triangle', .7); }) },
-    cuckoo: { label: 'Cuckoo', sub: 'two-note call', play: (c, o, t) => { tone(c, o, 740, t, .35, 'sine', .9); tone(c, o, 587.33, t + .4, .55, 'sine', .9); } }
-  };
-  function playSound(test) {
-    const h = new Date().getHours();
-    if (!test && S.quietNight && (h >= 22 || h < 7)) return;
-    const c = audio(); if (!c) return;
-    const out = c.createGain(); out.gain.value = VOL[S.soundVol] || VOL.medium; out.connect(c.destination);
-    (SOUNDS[S.soundType] || SOUNDS.doorbell).play(c, out, c.currentTime + .05);
+  function hold(c, out, f, t, dur, type, g, cutoff) {   // a held note (horns, brass)
+    const o = c.createOscillator(), a = c.createGain(); o.type = type || 'sawtooth'; o.frequency.value = f;
+    let node = o; if (cutoff) { const fl = c.createBiquadFilter(); fl.type = 'lowpass'; fl.frequency.value = cutoff; o.connect(fl); node = fl; }
+    a.gain.setValueAtTime(.0001, t); a.gain.exponentialRampToValueAtTime(g || .5, t + .08); a.gain.setValueAtTime(g || .5, t + dur - .25); a.gain.exponentialRampToValueAtTime(.0001, t + dur);
+    node.connect(a); a.connect(out); o.start(t); o.stop(t + dur + .05);
   }
+  function chirp(c, out, f1, f2, t, dur) {
+    const o = c.createOscillator(), a = c.createGain(); o.frequency.setValueAtTime(f1, t); o.frequency.exponentialRampToValueAtTime(f2, t + dur);
+    a.gain.setValueAtTime(.0001, t); a.gain.exponentialRampToValueAtTime(.5, t + .01); a.gain.exponentialRampToValueAtTime(.0001, t + dur);
+    o.connect(a); a.connect(out); o.start(t); o.stop(t + dur + .02);
+  }
+  const SOUNDS = {
+    doorbell: { label: 'Doorbell', play: (c, o, t) => { bell(c, o, 659.25, t, 1.4); bell(c, o, 523.25, t + .55, 1.9); } },
+    chimes: { label: 'Chimes', play: (c, o, t) => [523.25, 659.25, 783.99].forEach((f, i) => bell(c, o, f, t + i * .28, 1.6, .8)) },
+    bell: { label: 'Bell', play: (c, o, t) => bell(c, o, 440, t, 2.8) },
+    windchimes: { label: 'Wind chimes', play: (c, o, t) => [1318.5, 1568, 1174.7, 1760, 1046.5, 1568, 2093].forEach((f, i) => bell(c, o, f, t + i * .17 + (i % 2) * .06, 1.8, .45)) },
+    marimba: { label: 'Marimba', play: (c, o, t) => [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => { tone(c, o, f, t + i * .14, .5, 'triangle', .9); tone(c, o, f * 4, t + i * .14, .12, 'sine', .15); }) },
+    fanfare: { label: 'Fanfare', play: (c, o, t) => [[392, 0, .18], [523.25, .2, .18], [659.25, .4, .18], [783.99, .6, .9]].forEach(([f, d, l]) => hold(c, o, f, t + d, l + .1, 'sawtooth', .28, 1800)) },
+    boat: { label: 'Boat horn', play: (c, o, t) => { hold(c, o, 110, t, 1.3, 'sawtooth', .35, 600); hold(c, o, 138.6, t, 1.3, 'sawtooth', .25, 600); hold(c, o, 110, t + 1.6, .7, 'sawtooth', .35, 600); hold(c, o, 138.6, t + 1.6, .7, 'sawtooth', .25, 600); } },
+    birds: { label: 'Birdsong', play: (c, o, t) => [0, .16, .32, .9, 1.02].forEach((d, i) => chirp(c, o, 2200 + i * 150, 3600 + i * 100, t + d, .11)) },
+    knock: { label: 'Knock', play: (c, o, t) => [0, .2].forEach(d => { tone(c, o, 150, t + d, .12, 'sine', 1); tone(c, o, 95, t + d, .18, 'triangle', .7); }) },
+    cuckoo: { label: 'Cuckoo', play: (c, o, t) => { tone(c, o, 740, t, .35, 'sine', .9); tone(c, o, 587.33, t + .4, .55, 'sine', .9); } }
+  };
   const isHome = place => /^home\b/i.test(String(place || ''));
+  function placeSound(place) {                // 'none', a built-in sound, or 'file:<address>'
+    const ps = (S.placeSounds || {})[place];
+    if (ps) return ps;
+    if (S.sound === 'any') return S.soundType || 'doorbell';   // older settings
+    return isHome(place) ? (S.soundType || 'doorbell') : 'none';
+  }
+  function inQuiet() {
+    if (!S.quietOn) return false;
+    const mins = s => { const [hh, mm] = String(s || '0:0').split(':').map(Number); return (hh || 0) * 60 + (mm || 0); };
+    const d = new Date(), n = d.getHours() * 60 + d.getMinutes(), a = mins(S.quietFrom), b = mins(S.quietTo);
+    return a === b ? false : a < b ? (n >= a && n < b) : (n >= a || n < b);
+  }
+  function playSound(key, test) {
+    if (!key || key === 'none' || key === 'file:') return;
+    if (!test && (!S.soundOn || inQuiet())) return;
+    const vol = VOL[S.soundVol] || VOL.medium;
+    if (key.startsWith('file:')) { try { const a = new Audio(key.slice(5)); a.volume = Math.min(1, vol * 1.5); a.play().catch(() => {}); } catch (e) {} return; }
+    const c = audio(); if (!c) return;
+    const out = c.createGain(); out.gain.value = vol; out.connect(c.destination);
+    (SOUNDS[key] || SOUNDS.doorbell).play(c, out, c.currentTime + .05);
+  }
   function soundFor(prev, state) {
-    if (demoMode || !prev || S.sound === 'off') return;
+    if (demoMode || !prev) return;
     const before = {}; (prev.people || []).forEach(p => { before[p.name] = p.place; });
-    const ring = (state.people || []).some(p => before[p.name] !== undefined && before[p.name] !== p.place && (S.sound === 'any' || isHome(p.place)));
-    if (ring) playSound();
+    const moved = (state.people || []).find(p => before[p.name] !== undefined && before[p.name] !== p.place && placeSound(p.place) !== 'none');
+    if (moved) playSound(placeSound(moved.place));
   }
 
   function receive(state) {
@@ -926,17 +994,11 @@
   });
   function syncChoices() {
     themeBox.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === S.theme));
-    soundBox.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === S.soundType));
     document.querySelectorAll('.choices[data-key]').forEach(box => box.querySelectorAll('button').forEach(b => b.classList.toggle('on', String(S[box.dataset.key]) === b.dataset.v)));
   }
-  const soundBox = $('soundChoices');
-  Object.entries(SOUNDS).forEach(([k, s]) => {
-    const b = document.createElement('button'); b.dataset.v = k; b.innerHTML = `${s.label}<small>${s.sub}</small>`;
-    b.onclick = () => { S.soundType = k; save(S); syncChoices(); playSound(true); };
-    soundBox.appendChild(b);
-  });
-  document.querySelectorAll('.choices[data-key="soundVol"] button').forEach(b => b.addEventListener('click', () => playSound(true)));
-  $('testSound').onclick = () => playSound(true);
+  $('quietFrom').onchange = e => { S.quietFrom = e.target.value || '22:00'; save(S); };
+  $('quietTo').onchange = e => { S.quietTo = e.target.value || '07:00'; save(S); };
+  document.querySelectorAll('.choices[data-key="soundVol"] button').forEach(b => b.addEventListener('click', () => { const k = placeSound('Home'); playSound(k === 'none' ? 'doorbell' : k, true); }));
   $('title').oninput = e => { S.title = e.target.value; save(S); dialKey = ''; render(); };
   $('faceImage').onchange = e => { S.faceImage = e.target.value.trim(); save(S); dialKey = ''; render(); };
 
@@ -953,6 +1015,23 @@
       up.onclick = () => { S.order = moveIn(slots, i, -1); save(S); renderLists(); render(); };
       down.onclick = () => { S.order = moveIn(slots, i, 1); save(S); renderLists(); render(); };
       pl.appendChild(row);
+    });
+    const sl = $('soundList'); sl.innerHTML = '';
+    if (!lastState) sl.innerHTML = '<div class="item">Connect (or tap Preview) to see your places.</div>';
+    else slots.forEach(place => {
+      const row = document.createElement('div'); row.className = 'item snd';
+      row.innerHTML = '<span class="grow"></span><select></select><button title="Play">▶</button><input type="text" class="file" placeholder="sounds/our-song.mp3 or a web address" autocapitalize="off" autocorrect="off">';
+      row.querySelector('.grow').textContent = place;
+      const sel = row.querySelector('select'), file = row.querySelector('input');
+      [['none', 'No sound'], ...Object.entries(SOUNDS).map(([k, s]) => [k, s.label]), ['file', 'Sound file…']].forEach(([v, t]) => { const o = document.createElement('option'); o.value = v; o.textContent = t; sel.appendChild(o); });
+      const cur = placeSound(place), isFile = cur.startsWith('file:');
+      sel.value = isFile ? 'file' : cur; file.value = isFile ? cur.slice(5) : ''; file.style.display = isFile ? '' : 'none';
+      const pick = () => sel.value === 'file' ? 'file:' + file.value.trim() : sel.value;
+      const store = () => { S.placeSounds = Object.assign({}, S.placeSounds, { [place]: pick() }); save(S); };
+      sel.onchange = () => { file.style.display = sel.value === 'file' ? '' : 'none'; store(); if (sel.value !== 'file') playSound(sel.value, true); };
+      file.onchange = store;
+      row.querySelector('button').onclick = () => playSound(pick(), true);
+      sl.appendChild(row);
     });
     const ppl = $('peopleList'); ppl.innerHTML = '';
     const order = displayPeople();
@@ -974,6 +1053,7 @@
   function openPanel(tab) {
     S = load();
     for (const k of ['host', 'port', 'topic', 'user', 'pass', 'title', 'faceImage']) $(k).value = S[k] || '';
+    $('quietFrom').value = S.quietFrom || '22:00'; $('quietTo').value = S.quietTo || '07:00';
     syncChoices(); renderLists(); msg.textContent = '';
     if (tab) showTab(tab);
     panel.classList.add('open');
@@ -998,7 +1078,7 @@
     try {
       const data = JSON.parse(decodeURIComponent(escape(atob($('code').value.trim()))));
       delete data.pass;
-      S = Object.assign({}, S, data); save(S); openPanel('conn'); dialKey = ''; render();
+      S = migrate(Object.assign({}, S, data)); save(S); openPanel('conn'); dialKey = ''; render();
       msg.textContent = 'Applied. Enter the password, then Save & connect.';
     } catch (e) { msg.textContent = "That code didn't work. Copy it again and paste the whole thing."; }
   };
@@ -1037,7 +1117,7 @@
     if (kv.setup) try {
       const data = JSON.parse(decodeURIComponent(escape(atob(kv.setup.trim()))));
       delete data.pass;
-      S = Object.assign({}, DEFAULTS, { pass: S.pass }, data, kv.pass ? { pass: kv.pass } : {});
+      S = migrate(Object.assign({}, DEFAULTS, { pass: S.pass }, data, kv.pass ? { pass: kv.pass } : {}));
       save(S); dialKey = ''; hands = {};
     } catch (e) {}
     if (kv.lite === '1') { S.lite = true; save(S); }
