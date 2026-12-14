@@ -218,6 +218,10 @@
           <button data-v="home">Arriving home</button>
           <button data-v="any">Arriving anywhere</button>
         </div>
+        <div class="choices" data-key="arriveWords" style="margin-top:8px">
+          <button data-v="plain">Same words every time<small>"is home", "arrived at Work"</small></button>
+          <button data-v="mix">Mix it up<small>"made it home", "raced home", "landed at Work"</small></button>
+        </div>
         <div class="times"><span>Show it for</span><input type="number" id="arriveSecs" min="5" max="3600" step="5" style="width:6em"><span>seconds</span></div>
       </div>
       <div class="tab" data-tab="people">
@@ -689,7 +693,7 @@
   // ---------------- settings (this device only) ----------------
   const KEY = 'family-clock-settings';
   try { if (!localStorage.getItem(KEY) && localStorage.getItem('weasley-clock-settings')) localStorage.setItem(KEY, localStorage.getItem('weasley-clock-settings')); } catch (e) {}
-  const DEFAULTS = { host: '', port: '8084', topic: 'clock/state', user: 'clock', pass: '', title: '', theme: 'enchanted', labels: 'curved', armNames: 'tag', depth: 'flat', showTime: false, legendPos: '', showArms: true, faceImage: '', order: null, peopleOrder: null, colors: {}, sound: 'home', soundType: 'doorbell', soundVol: 'medium', quietNight: true, rotate: 'none', lite: false, soundOn: true, placeSounds: {}, quietOn: true, quietFrom: '22:00', quietTo: '07:00', nameAnim: 'instant', arriveMsg: 'off', arriveSecs: 60, dimOn: false, dimFrom: '22:00', dimTo: '07:00', dimLevel: 35, chime: 'none', chimeCount: false, layout: 'auto', fGuide: false, custom: {}, fScrW: 13.51, fScrH: 7.62, fDial: 101, fDialX: 32.23, fDialY: 50, fNamesX: 82.76, fNamesY: 50, fNamesW: 31.46, fNamesH: 55.8 };
+  const DEFAULTS = { host: '', port: '8084', topic: 'clock/state', user: 'clock', pass: '', title: '', theme: 'enchanted', labels: 'curved', armNames: 'tag', depth: 'flat', showTime: false, legendPos: '', showArms: true, faceImage: '', order: null, peopleOrder: null, colors: {}, sound: 'home', soundType: 'doorbell', soundVol: 'medium', quietNight: true, rotate: 'none', lite: false, soundOn: true, placeSounds: {}, quietOn: true, quietFrom: '22:00', quietTo: '07:00', nameAnim: 'instant', arriveMsg: 'off', arriveWords: 'plain', arriveSecs: 60, dimOn: false, dimFrom: '22:00', dimTo: '07:00', dimLevel: 35, chime: 'none', chimeCount: false, layout: 'auto', fGuide: false, custom: {}, fScrW: 13.51, fScrH: 7.62, fDial: 101, fDialX: 32.23, fDialY: 50, fNamesX: 82.76, fNamesY: 50, fNamesW: 31.46, fNamesH: 55.8 };
   let mem = null;
   let frameEdit = false;   // editing the wooden frame from its settings page: nothing is saved on this device
   const FRAME_DEFAULTS = { fScrW: 13.51, fScrH: 7.62, fDial: 101, fDialX: 32.23, fDialY: 50, fNamesX: 82.76, fNamesY: 50, fNamesW: 31.46, fNamesH: 55.8 };   // from the frame design: 7.4" dial window 0.65" in from the left of the screen, 4.25" x 4.25" names window
@@ -1246,7 +1250,7 @@
     if (key === 'nameAnim') document.querySelectorAll('.who span').forEach(s => placeEffect(s, s.textContent));
     if (key === 'arriveMsg' && S.arriveMsg !== 'off') {
       const p = (lastState && lastState.people && lastState.people[0]) || { name: 'John' };
-      showNotes([{ lines: [S.arriveMsg === 'home' ? p.name + ' is home' : p.name + ' arrived at Work'] }], 4);
+      showNotes([{ lines: [arrivalLine([p.name], S.arriveMsg === 'home' ? 'Home' : 'Work')] }], 4);
     }
     if (key === 'dimOn' && S.dimOn) {
       document.getElementById('dim').style.opacity = String(1 - (Number(S.dimLevel) || 35) / 100);
@@ -1297,7 +1301,7 @@
       const byPlace = {};                                   // people arriving at the same place share one box
       shown.forEach(p => { (byPlace[p.place] = byPlace[p.place] || []).push(p.name); });
       showNotes(Object.entries(byPlace).map(([place, who]) => ({
-        lines: [joinNames(who) + (isHome(place) ? (who.length > 1 ? ' are home' : ' is home') : ' arrived at ' + place)]
+        lines: [arrivalLine(who, place)]
       })), Math.max(5, Number(S.arriveSecs) || 60));
     }
   }
@@ -1632,6 +1636,19 @@
     else if (topSvg.lastChild !== noteLayer) topSvg.appendChild(noteLayer);
   }, 400);
   // "Anna", "Anna & Ben", "Anna, Ben & Cara"
+  // The words in an arrival message. Places that are a state, not somewhere you arrive (Lost, Traveling,
+  // Visiting, Away), read "Anna is lost". "Mix it up" picks different words each time.
+  const STATES = { lost: ['is lost', 'has gone off the map', 'has vanished off the map'], traveling: ['is traveling', 'is on the road', 'is on the move', 'hit the road'],
+    travelling: ['is travelling', 'is on the road', 'is on the move', 'hit the road'], visiting: ['is visiting', 'is out visiting', 'dropped in for a visit'], away: ['is away', 'is out and about'] };
+  const HOME_WORDS = ['is home', 'made it home', 'got home', 'arrived home', 'landed at home', 'raced home', 'is back home', 'rolled in at home'];
+  const PLACE_WORDS = ['arrived at #', 'made it to #', 'landed at #', 'got to #', 'rolled into #', 'showed up at #', 'pulled up at #', 'raced over to #'];
+  function arrivalLine(who, place) {
+    const mix = S.arriveWords === 'mix', st = STATES[norm(place)];
+    const list = st || (isHome(place) ? HOME_WORDS : PLACE_WORDS);
+    let w = mix ? list[Math.floor(Math.random() * list.length)] : list[0];
+    if (who.length > 1) w = w.replace(/^is /, 'are ').replace(/^has /, 'have ');
+    return joinNames(who) + ' ' + w.replace('#', place);
+  }
   const joinNames = a => a.length < 2 ? (a[0] || '') : a.slice(0, -1).join(', ') + ' & ' + a[a.length - 1];
 
   // ---------------- settings handed over in the page address ----------------
