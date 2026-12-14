@@ -1579,7 +1579,8 @@
         if (hasConnection()) connect(); else { wantDemo = true; startDemo(); }
         openPanel('look');
       }
-      if (d.type === 'family-clock-saved' && e.source === frameWin) msg.textContent = d.ok ? 'Sent. The frame restarts with the new settings in about 30 seconds.' : (d.text || 'The frame did not take the settings.');
+      if (d.type === 'family-clock-saving' && e.source === frameWin) msg.textContent = 'The frame got the settings and is saving them…';
+      if (d.type === 'family-clock-saved' && e.source === frameWin) { clearTimeout(sendTimer); msg.textContent = d.ok ? 'Saved. The frame restarts with the new settings in about 30 seconds.' : (d.text || 'The frame did not take the settings.'); }
     });
     openPanel('look');
     msg.textContent = "Getting the frame's settings…";
@@ -1589,10 +1590,14 @@
     rest._frame = 1;
     return btoa(unescape(encodeURIComponent(JSON.stringify(rest))));
   }
+  let sendTimer = null;
   $('sendFrame').onclick = () => {
     if (!frameWin || frameWin.closed) { showTab('conn'); msg.textContent = "The frame's page was closed. Tap Copy this device's code and paste it on the frame's page instead."; return; }
     frameWin.postMessage({ type: 'family-clock-code', code: frameCode() }, frameOrigin);
-    msg.textContent = 'Sending to the frame…';
+    try { frameWin.focus(); } catch (e) {}
+    msg.textContent = "Sending to the frame… If nothing changes, switch back to the frame's tab: phones pause tabs you're not looking at.";
+    clearTimeout(sendTimer);
+    sendTimer = setTimeout(() => { msg.textContent = "The frame hasn't answered. Switch to the frame's tab to see what happened, or use Connection → Copy this device's code and paste it there."; }, 20000);
   };
 
   // ---------------- keep the screen awake ----------------
