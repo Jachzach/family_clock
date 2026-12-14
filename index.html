@@ -12,7 +12,7 @@
 <title>Family Clock</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=B612:wght@700&family=Caveat:wght@600&family=Cinzel+Decorative:wght@700&family=Dancing+Script:wght@700&family=Inter:wght@300;400;600&family=Lobster&family=Overpass:wght@700&family=Righteous&family=Shippori+Mincho:wght@600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=B612:wght@700&family=Caveat:wght@600&family=Cinzel+Decorative:wght@700&family=Dancing+Script:wght@700&family=Inter:wght@300;400;600&family=Lobster&family=Overpass:wght@700&family=Righteous&family=Josefin+Sans:wght@700&family=Alfa+Slab+One&family=IM+Fell+English+SC&family=Quicksand:wght@700&family=Nunito:wght@600;700&display=swap" rel="stylesheet">
 <style>
   :root { --page: #1d1712; --page-text: #f3e6c8; --chip: rgba(243,230,200,.06); --chip-border: rgba(233,207,138,.2); --name-font: Georgia, serif; }
   * { box-sizing: border-box; }
@@ -108,6 +108,12 @@
   .card footer button { flex: 1; padding: 10px; border-radius: 6px; border: 1px solid #5e4416; font-size: 14px; cursor: pointer; background: #fff; color: #2b2116; }
   .card footer button.primary { background: #5e4416; color: #fbf3df; }
   .msg { font-size: 12px; color: #8a2b14; min-height: 1em; width: 100%; }
+  .frame-note { background: #f3ead6; border-radius: 8px; padding: 10px 12px; }
+  html:not(.frame-edit) #frameControls { opacity: .45; pointer-events: none; }
+  html.frame-edit .frame-note { display: none; }
+  .edit-banner { display: none; background: #5e4416; color: #fbf3df; font-size: 13px; padding: 8px 22px; }
+  html.frame-edit .edit-banner { display: block; }
+  html.frame-edit #saveConnect { display: none; }
 </style>
 </head>
 <body>
@@ -123,13 +129,16 @@
   <div class="card">
     <header>
       <h2>Clock settings</h2><button class="x" id="closePanel" aria-label="Close settings">×</button>
+
       <div class="tabs" id="tabs">
         <button data-tab="look" class="on">Look</button>
         <button data-tab="places">Places</button>
         <button data-tab="people">People</button>
         <button data-tab="sounds">Sounds</button>
+          <button data-tab="frame">Frame</button>
           <button data-tab="conn">Connection</button>
       </div>
+      <div class="edit-banner">Editing the frame's look (shown here with sample people). When you are done: <b>Connection → Copy this device's code</b>, then paste it on the frame's page.</div>
     </header>
     <div class="body">
       <div class="tab on" data-tab="look">
@@ -172,17 +181,6 @@
           <button data-v="fade">Fade in</button>
           <button data-v="scramble">Letter scramble</button>
         </div>
-        <label>Graphics</label>
-        <div class="choices" data-key="lite">
-          <button data-v="false">Full effects</button>
-          <button data-v="true">Light<small>for the frame and other slow screens</small></button>
-        </div>
-        <label>Screen direction</label>
-        <div class="choices three" data-key="rotate">
-          <button data-v="none">Normal</button>
-          <button data-v="cw">Turned right<small>monitor rotated clockwise</small></button>
-          <button data-v="ccw">Turned left<small>rotated counter-clockwise</small></button>
-        </div>
         <label>Title in the middle (optional)</label>
         <input type="text" id="title" placeholder="e.g. Our Family">
         <label>Message in the middle when someone arrives</label>
@@ -198,28 +196,6 @@
           <button data-v="true">On</button>
         </div>
         <div class="times"><span>From</span><input type="time" id="dimFrom" step="60"><span>to</span><input type="time" id="dimTo" step="60"><span>at</span><input type="number" id="dimLevel" min="5" max="95" step="5" style="width:4.5em"><span>% brightness</span></div>
-        <label>Layout</label>
-        <div class="choices" data-key="layout">
-          <button data-v="auto">Automatic<small>fits any screen</small></button>
-          <button data-v="frame">Maximize view<small>dial and names sized to the frame's windows</small></button>
-        </div>
-        <div id="frameBox">
-          <p style="margin:6px 0 0">Measured across the screen held wide: left/right and up/down are where the centre sits, in % of the screen's width or height. Sizes are in % too.</p>
-          <div class="num-grid">
-            <label>Dial size (% of height)<input type="number" step="0.5" data-f="fDial"></label>
-            <label>Dial left/right (%)<input type="number" step="0.5" data-f="fDialX"></label>
-            <label>Dial up/down (%)<input type="number" step="0.5" data-f="fDialY"></label>
-            <label>Names left/right (%)<input type="number" step="0.5" data-f="fNamesX"></label>
-            <label>Names up/down (%)<input type="number" step="0.5" data-f="fNamesY"></label>
-            <label>Names width (% of width)<input type="number" step="0.5" data-f="fNamesW"></label>
-            <label>Names height (% of height)<input type="number" step="0.5" data-f="fNamesH"></label>
-          </div>
-          <div class="choices" data-key="fGuide" style="margin-top:8px">
-            <button data-v="false">Hide outlines</button>
-            <button data-v="true">Show outlines<small>dashed lines to line up with the windows</small></button>
-          </div>
-          <button class="small-btn" id="frameReset">Back to the frame's measurements</button>
-        </div>
         <label>Your own background picture (optional web address, e.g. face.png in the same GitHub folder)</label>
         <input type="text" id="faceImage" placeholder="face.png" autocapitalize="off" autocorrect="off">
       </div>
@@ -262,6 +238,44 @@
         </div>
         <p style="margin-top:10px">A "Lost" place in the list above works like any other place: pick a sound for it to be alerted when someone's phone stops reporting.</p>
         <p style="margin-top:10px">Want a special sound, like a school song for a college? Ask whoever set up your clock: they can add a sound file and pick it here as "Sound file".</p>
+      </div>
+      <div class="tab" data-tab="frame">
+        <p id="frameNote" class="frame-note">These settings are for the wooden frame. To change them, open the frame's settings page (its address shows on the clock when it starts) and tap the link there.</p>
+        <div id="frameControls">
+        <label>Layout</label>
+        <div class="choices" data-key="layout">
+          <button data-v="auto">Automatic<small>fits any screen</small></button>
+          <button data-v="frame">Maximize view<small>dial and names sized to the frame's windows</small></button>
+        </div>
+        <div id="frameBox">
+          <p style="margin:6px 0 0">Measured across the screen held wide: left/right and up/down are where the centre sits, in % of the screen's width or height. Sizes are in % too.</p>
+          <div class="num-grid">
+            <label>Dial size (% of height)<input type="number" step="0.5" data-f="fDial"></label>
+            <label>Dial left/right (%)<input type="number" step="0.5" data-f="fDialX"></label>
+            <label>Dial up/down (%)<input type="number" step="0.5" data-f="fDialY"></label>
+            <label>Names left/right (%)<input type="number" step="0.5" data-f="fNamesX"></label>
+            <label>Names up/down (%)<input type="number" step="0.5" data-f="fNamesY"></label>
+            <label>Names width (% of width)<input type="number" step="0.5" data-f="fNamesW"></label>
+            <label>Names height (% of height)<input type="number" step="0.5" data-f="fNamesH"></label>
+          </div>
+          <div class="choices" data-key="fGuide" style="margin-top:8px">
+            <button data-v="false">Hide outlines</button>
+            <button data-v="true">Show outlines<small>dashed lines to line up with the windows</small></button>
+          </div>
+          <button class="small-btn" id="frameReset">Back to the frame's measurements</button>
+        </div>
+        <label>Graphics</label>
+        <div class="choices" data-key="lite">
+          <button data-v="false">Full effects</button>
+          <button data-v="true">Light<small>for the frame and other slow screens</small></button>
+        </div>
+        <label>Screen direction</label>
+        <div class="choices three" data-key="rotate">
+          <button data-v="none">Normal</button>
+          <button data-v="cw">Turned right<small>monitor rotated clockwise</small></button>
+          <button data-v="ccw">Turned left<small>rotated counter-clockwise</small></button>
+        </div>
+        </div>
       </div>
       <div class="tab" data-tab="conn">
         <p>Saved on this device only. Use the read-only <b>clock</b> login.</p>
@@ -417,6 +431,53 @@
         el('line', { x1: x - 5, y1: y - 5, x2: x + 5, y2: y + 5, stroke: '#0b0b0c', 'stroke-width': 2 }, g);
       });
     },
+    lake(g, T) {                                         // ripples on water and a few wave strokes
+      const r = rng(11), w = el('g', { fill: 'none', stroke: '#e8f6ff' }, g);
+      for (let rr = 40; rr < R_BAND_IN - 10; rr += 26) el('circle', { cx: C, cy: C, r: rr, 'stroke-width': 1.2, opacity: (.22 - rr / 2400).toFixed(3) }, w);
+      for (let i = 0; i < 14; i++) {
+        const [x, y] = pt(70 + r() * (R_BAND_IN - 110), r() * 360), s = 14 + r() * 16;
+        el('path', { d: `M${x - s},${y} q${s / 2},${-s / 2.6} ${s},0 t${s},0`, 'stroke-width': 2, opacity: .32, 'stroke-linecap': 'round' }, w);
+      }
+    },
+    pennants(g, T, slots) {                              // little felt pennants pointing out between the places
+      const step = 360 / Math.max(slots.length, 1);
+      slots.forEach((_, i) => {
+        const a = i * step + step / 2, [x0, y0] = pt(R_BAND_IN - 58, a - 4), [x1, y1] = pt(R_BAND_IN - 58, a + 4), [x2, y2] = pt(R_BAND_IN - 8, a);
+        el('path', { d: `M${x0},${y0} L${x1},${y1} L${x2},${y2} Z`, fill: i % 2 ? T.segments.fills[0] : T.segments.fills[1], stroke: '#ffffff', 'stroke-width': 1.5, opacity: .9 }, g);
+      });
+      el('circle', { cx: C, cy: C, r: R_BAND_IN - 66, fill: 'none', stroke: '#ffffff', 'stroke-width': 2, opacity: .35, 'stroke-dasharray': '3 9' }, g);
+    },
+    map(g, T) {                                          // compass rose, rhumb lines and dashed lines of latitude
+      const lines = el('g', { stroke: '#7a5a2e', 'stroke-width': 1, opacity: .45, fill: 'none' }, g);
+      for (let a = 0; a < 360; a += 22.5) { const [x, y] = pt(R_BAND_IN - 6, a); el('line', { x1: C, y1: C, x2: x, y2: y, 'stroke-dasharray': a % 90 ? '4 6' : 'none' }, lines); }
+      [110, 190, 270].forEach(rr => el('circle', { cx: C, cy: C, r: rr, 'stroke-dasharray': '2 7' }, lines));
+      const rose = el('g', { opacity: .8 }, g);
+      [[0, 150], [90, 150], [180, 150], [270, 150], [45, 90], [135, 90], [225, 90], [315, 90]].forEach(([a, len], i) => {
+        const [tx, ty] = pt(len, a), [lx, ly] = pt(len / 7, a - 45), [rx, ry] = pt(len / 7, a + 45);
+        el('path', { d: `M${C},${C} L${lx},${ly} L${tx},${ty} Z`, fill: i < 4 ? '#7a2e1f' : '#8a6a3a' }, rose);
+        el('path', { d: `M${C},${C} L${rx},${ry} L${tx},${ty} Z`, fill: i < 4 ? '#c9a46a' : '#d8c49a' }, rose);
+      });
+      el('circle', { cx: C, cy: C, r: 52, fill: 'none', stroke: '#7a5a2e', 'stroke-width': 1.5, opacity: .6 }, g);
+    },
+    season(g, T) {                                       // snow, blossom, sun or leaves depending on the time of year
+      const r = rng(5), s = T.season;
+      for (let i = 0; i < 26; i++) {
+        const [x, y] = pt(60 + r() * (R_BAND_IN - 100), r() * 360), z = 9 + r() * 12, rot = r() * 360;
+        if (s === 'winter') { const fl = el('g', { stroke: '#ffffff', 'stroke-width': 2, opacity: .55, 'stroke-linecap': 'round' }, g); for (let k = 0; k < 3; k++) { const a = rad(rot + k * 60); el('line', { x1: x - z * Math.cos(a), y1: y - z * Math.sin(a), x2: x + z * Math.cos(a), y2: y + z * Math.sin(a) }, fl); } }
+        if (s === 'spring') { const fl = el('g', { opacity: .75 }, g); for (let k = 0; k < 5; k++) { const a = rad(rot + k * 72); el('circle', { cx: x + z * .45 * Math.cos(a), cy: y + z * .45 * Math.sin(a), r: z * .38, fill: '#f7b6c8' }, fl); } el('circle', { cx: x, cy: y, r: z * .22, fill: '#f6d55c' }, fl); }
+        if (s === 'summer' && i < 1) { el('circle', { cx: C, cy: C - 150, r: 46, fill: '#ffd54f', opacity: .7 }, g); for (let k = 0; k < 12; k++) { const a = k * 30, [x0, y0] = [C + 58 * Math.cos(rad(a)), C - 150 + 58 * Math.sin(rad(a))], [x1, y1] = [C + 78 * Math.cos(rad(a)), C - 150 + 78 * Math.sin(rad(a))]; el('line', { x1: x0, y1: y0, x2: x1, y2: y1, stroke: '#ffd54f', 'stroke-width': 4, opacity: .7, 'stroke-linecap': 'round' }, g); } }
+        if (s === 'summer' && i >= 18) el('path', { d: `M${x - z},${y} q${z / 2},${-z / 2.6} ${z},0 t${z},0`, fill: 'none', stroke: '#ffffff', 'stroke-width': 2, opacity: .4 }, g);
+        if (s === 'autumn') el('ellipse', { cx: x, cy: y, rx: z * .55, ry: z * .28, fill: ['#e0742a', '#c2412b', '#e3a92b', '#9c5a1c'][i % 4], opacity: .7, transform: `rotate(${rot} ${x} ${y})` }, g);
+      }
+    },
+    woodgrain(g, T) {                                    // soft birch grain across the face
+      const cp = el('clipPath', { id: 'woodclip' }, g); el('circle', { cx: C, cy: C, r: R_BAND_IN - 2 }, cp);
+      const r = rng(2), gr = el('g', { fill: 'none', stroke: '#c7a77b', 'stroke-width': 1.2, opacity: .28, 'clip-path': 'url(#woodclip)' }, g);
+      for (let i = 0; i < 22; i++) {
+        const y = C - R_BAND_IN + 20 + i * ((2 * R_BAND_IN - 40) / 21), k = 6 + r() * 14;
+        el('path', { d: `M${C - R_BAND_IN},${y} C${C - 150},${y - k} ${C + 60},${y + k} ${C + R_BAND_IN},${y - k / 2}` }, gr);
+      }
+    },
     geometry(g, T) {
       const cp = el('clipPath', { id: 'geoclip' }, g); el('circle', { cx: C, cy: C, r: R_BAND_IN - 2 }, cp);
       const gg = el('g', { 'clip-path': 'url(#geoclip)', fill: 'none' }, g);
@@ -467,15 +528,6 @@
       nameFont: "'Caveat', 'Bradley Hand', cursive", hand: 'sketch', tagFill: '#fbfaf5',
       hub: ['#3a3a3a', '#3a3a3a', '#3a3a3a'], hubStroke: '#3a3a3a', titleColor: '#555', ornament: 'tick', decorBack: 'sketchRings',
       palette: ['#c0392b', '#2e6db4', '#2f8f4e', '#7d3c98', '#d68910', '#148f77', '#ca6f1e', '#566573', '#b03a6f', '#7d8b2a']
-    }),
-    ink: T_({
-      label: 'Ink & Paper', sub: 'brush ring, red seal',
-      page: '#e6dcc6', pageText: '#2a2420', chip: 'rgba(42,36,32,.05)', chipBorder: 'rgba(42,36,32,.16)',
-      face: ['#f7f1e2', '#efe6d0', '#e2d5b6'], rim: ['#1c1a18', '#1c1a18', '#1c1a18', '#1c1a18'], rimNone: true, line: 'rgba(28,26,24,.3)', text: '#1c1a18',
-      font: "'Shippori Mincho', 'Hiragino Mincho ProN', 'Yu Mincho', serif", weight: 600, charW: .56, cap: 26, spacing: 1, lineH: 1.15,
-      nameFont: "'Shippori Mincho', 'Yu Mincho', serif", hand: 'brush', tagFill: '#f7f1e2',
-      hub: ['#cf4632', '#b0301f', '#8f2416'], hubStroke: '#8f2416', hubShape: 'seal', titleColor: '#b0301f', decorBack: 'ink',
-      palette: ['#b23a2b', '#2c4f7c', '#3d6b4f', '#6a4c7d', '#b5832a', '#2e6e6a', '#a0522d', '#4a4a4a', '#8c3b5d', '#6b7a2a']
     }),
     diner: T_({
       label: '60s Diner', sub: 'mint, chrome, starbursts',
@@ -542,6 +594,46 @@
       hub: ['#1a1a1a', '#1a1a1a', '#1a1a1a'], hubStroke: '#1a1a1a', titleColor: '#888',
       palette: ['#d94841', '#2f6fdb', '#2e9e5b', '#8e44ad', '#e0a100', '#12a39a', '#e8702a', '#5c6b7a', '#c2185b', '#6b8e23']
     }),
+    lake: T_({
+      label: 'Lake House', sub: 'water, weathered wood, ripples',
+      page: 'linear-gradient(180deg, #9fc3d6, #3e6f8e 60%, #1f3d52)', pageText: '#f4f9fc', chip: 'rgba(15,40,60,.35)', chipBorder: 'rgba(255,255,255,.3)',
+      face: ['#5f9fbf', '#3f7ea2', '#28597a'], rim: ['#c9a77c', '#9b7a52', '#6b5034', '#b8936a'], line: 'rgba(255,255,255,.55)', text: '#ffffff',
+      font: "'Josefin Sans', 'Futura', 'Century Gothic', sans-serif", weight: 700, upper: true, charW: .66, cap: 22, spacing: 1.5, lineH: 1.1,
+      segments: { fills: ['#6b5034', '#7d5f3e'], gap: 1.2, border: '#c9a77c' },
+      nameFont: "'Josefin Sans', sans-serif", hand: 'arrow', handStroke: '#16364a', tagFill: '#f4f9fc', tagText: '#16364a',
+      hub: ['#f1e2c6', '#b8936a', '#6b5034'], hubStroke: '#3b2a18', titleColor: '#f1e2c6', ornament: 'dot', shadow: true, decorBack: 'lake',
+      palette: ['#e63946', '#f4a261', '#ffd166', '#06d6a0', '#ffffff', '#ff8fab', '#90e0ef', '#c77dff', '#b5e48c', '#fb8500']
+    }),
+    campus: T_({
+      label: 'Campus', sub: 'pennants, slab letters',
+      page: 'linear-gradient(160deg, #1d2a44, #0f1626)', pageText: '#f6f1e3', chip: 'rgba(246,241,227,.07)', chipBorder: 'rgba(246,241,227,.22)',
+      face: ['#24365c', '#1c2b4a', '#141f36'], rim: ['#f2d16b', '#c9a227', '#8a6d12', '#e6c14f'], line: 'rgba(255,255,255,.35)', text: '#ffffff',
+      font: "'Alfa Slab One', 'Rockwell', 'Courier New', serif", weight: 400, upper: true, charW: .7, cap: 22, spacing: 1, lineH: 1.08,
+      segments: { fills: ['#8c1d2c', '#1f5f3f'], gap: 1.2, border: '#f6f1e3' },
+      nameFont: "'Alfa Slab One', serif", hand: 'chunky', handStroke: '#0f1626', tagFill: '#f6f1e3', tagText: '#1c2b4a',
+      hub: ['#f2d16b', '#c9a227', '#8a6d12'], hubStroke: '#0f1626', titleColor: '#f2d16b', shadow: true, decorBack: 'pennants',
+      palette: ['#ffcb05', '#00a3e0', '#ff5a5f', '#7bd389', '#f7f7f7', '#ff9f1c', '#c084fc', '#2ec4b6', '#f472b6', '#a3e635']
+    }),
+    map: T_({
+      label: 'Old Map', sub: 'parchment, compass rose',
+      page: 'radial-gradient(circle at 50% 40%, #4a3824, #2a1f14 75%)', pageText: '#f3e6c8', chip: 'rgba(243,230,200,.07)', chipBorder: 'rgba(201,164,106,.3)',
+      face: ['#f1e2bd', '#e4cf9f', '#cdb27a'], rim: ['#8a6a3a', '#6b4f28', '#4a3518', '#7a5a2e'], line: '#7a5a2e', text: '#3e2a12',
+      font: "'IM Fell English SC', 'Iowan Old Style', Georgia, serif", weight: 400, charW: .6, cap: 26, spacing: .5, lineH: 1.1,
+      nameFont: "'IM Fell English SC', Georgia, serif", hand: 'needle', tagFill: '#f6ead0', tagText: '#3e2a12',
+      hub: ['#e6c98e', '#8a6a3a', '#4a3518'], hubStroke: '#2a1f14', titleColor: '#7a2e1f', ornament: 'diamond', shadow: true, decorBack: 'map',
+      palette: ['#9b2c1f', '#1f4e79', '#2e6b3a', '#6a3d7a', '#b07a1a', '#1f6f6a', '#a3501f', '#4a4a4a', '#8a2f5a', '#5a6b1a']
+    }),
+    seasons: T_({ label: 'Seasons', sub: 'changes through the year' }),
+    scandi: T_({
+      label: 'Scandinavian', sub: 'birch, white, calm',
+      page: '#ecebe6', pageText: '#2e3133', chip: 'rgba(46,49,51,.04)', chipBorder: 'rgba(46,49,51,.12)',
+      face: ['#f4ead9', '#ecdec6', '#e2d1b3'], rim: ['#d9c3a0', '#c4a77d', '#a88a62', '#d0b78f'], rimThin: true, line: 'rgba(46,49,51,.25)', text: '#2e3133',
+      font: "'Nunito', 'Avenir Next', 'Segoe UI', sans-serif", weight: 700, charW: .58, cap: 24, spacing: .5, lineH: 1.12,
+      segments: { fills: ['#fbfaf7', '#f3f1ec'], gap: 0 },
+      nameFont: "'Nunito', sans-serif", hand: 'slim', tagFill: '#fbfaf7', tagText: '#2e3133',
+      hub: ['#f4ead9', '#c4a77d', '#8a6d4a'], hubStroke: '#6b5034', titleColor: '#8a6d4a', decorBack: 'woodgrain',
+      palette: ['#d1495b', '#3d7ea6', '#5a9367', '#e0a458', '#8e6c8a', '#3aa6a0', '#e07a5f', '#5c6b73', '#c06c84', '#7d9d3a']
+    }),
     retro: T_({
       label: '70s Retro', sub: 'cream, orange, chunky',
       page: 'radial-gradient(circle at 50% 40%, #3a2516, #22150c 75%)', pageText: '#f6e7c8', chip: 'rgba(246,231,200,.07)', chipBorder: 'rgba(232,140,48,.3)',
@@ -556,20 +648,35 @@
   // ---------------- settings (this device only) ----------------
   const KEY = 'family-clock-settings';
   try { if (!localStorage.getItem(KEY) && localStorage.getItem('weasley-clock-settings')) localStorage.setItem(KEY, localStorage.getItem('weasley-clock-settings')); } catch (e) {}
-  const DEFAULTS = { host: '', port: '8084', topic: 'clock/state', user: 'clock', pass: '', title: '', theme: 'enchanted', labels: 'curved', armNames: 'tag', depth: 'flat', showTime: false, legendPos: '', showArms: true, faceImage: '', order: null, peopleOrder: null, colors: {}, sound: 'home', soundType: 'doorbell', soundVol: 'medium', quietNight: true, rotate: 'none', lite: false, soundOn: true, placeSounds: {}, quietOn: true, quietFrom: '22:00', quietTo: '07:00', nameAnim: 'instant', arriveMsg: 'off', arriveSecs: 60, dimOn: false, dimFrom: '22:00', dimTo: '07:00', dimLevel: 35, chime: 'none', chimeCount: false, layout: 'auto', fGuide: false, fDial: 101, fDialX: 28.5, fDialY: 50, fNamesX: 81.5, fNamesY: 50, fNamesW: 34.1, fNamesH: 55.8 };
+  const DEFAULTS = { host: '', port: '8084', topic: 'clock/state', user: 'clock', pass: '', title: '', theme: 'enchanted', labels: 'curved', armNames: 'tag', depth: 'flat', showTime: false, legendPos: '', showArms: true, faceImage: '', order: null, peopleOrder: null, colors: {}, sound: 'home', soundType: 'doorbell', soundVol: 'medium', quietNight: true, rotate: 'none', lite: false, soundOn: true, placeSounds: {}, quietOn: true, quietFrom: '22:00', quietTo: '07:00', nameAnim: 'instant', arriveMsg: 'off', arriveSecs: 60, dimOn: false, dimFrom: '22:00', dimTo: '07:00', dimLevel: 35, chime: 'none', chimeCount: false, layout: 'auto', fGuide: false, fDial: 101, fDialX: 32.2, fDialY: 50, fNamesX: 82.8, fNamesY: 50, fNamesW: 31.5, fNamesH: 55.8 };
   let mem = null;
-  const FRAME_DEFAULTS = { fDial: 101, fDialX: 28.5, fDialY: 50, fNamesX: 81.5, fNamesY: 50, fNamesW: 34.1, fNamesH: 55.8 };   // from the frame design: 7.4" dial window, 4.6" x 4.25" names window
+  const FRAME_DEFAULTS = { fDial: 101, fDialX: 32.2, fDialY: 50, fNamesX: 82.8, fNamesY: 50, fNamesW: 31.5, fNamesH: 55.8 };   // from the frame design: 7.4" dial window 0.65" in from the left of the screen, 4.25" x 4.25" names window
   function migrate(s) {   // settings saved by older versions of this page
+    if (s.theme === 'ink') s.theme = 'classic';   // Ink & Paper was retired
     if (s.sound === 'off') { s.soundOn = false; s.sound = 'home'; }
     if (s.quietNight === false) { s.quietOn = false; delete s.quietNight; }
     return s;
   }
   function load() { let s = null; try { s = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) {} return migrate(Object.assign({}, DEFAULTS, s || mem || {})); }
-  function save(s) { mem = s; try { localStorage.setItem(KEY, JSON.stringify(s)); } catch (e) {} }
+  let frameEdit = false;   // editing the wooden frame's look from its settings page: nothing is saved on this device
+  function save(s) { mem = s; if (frameEdit) return; try { localStorage.setItem(KEY, JSON.stringify(s)); } catch (e) {} }
   let S = load();
   if (!THEMES[S.theme]) S.theme = 'enchanted';
   const hasConnection = () => !!S.host;
-  const theme = () => THEMES[S.theme] || THEMES.enchanted;
+  // "Seasons" picks one of four looks from today's month (it updates each daily refresh).
+  const SEASON_LOOKS = {
+    winter: { page: 'linear-gradient(180deg, #cfe3f2, #7fa6c4 60%, #3d5f7c)', pageText: '#ffffff', face: ['#9cc3df', '#7aa8cb', '#5487ad'], rim: ['#ffffff', '#c8d8e6', '#8aa3b8', '#e9f1f7'], segments: { fills: ['#3d5f7c', '#4a6f8e'], gap: 1.2, border: '#ffffff' }, hub: ['#ffffff', '#c8d8e6', '#8aa3b8'], titleColor: '#ffffff', palette: ['#e63946', '#ffb703', '#2a9d8f', '#ffffff', '#c77dff', '#fb8500', '#06d6a0', '#ff8fab', '#90e0ef', '#b5e48c'] },
+    spring: { page: 'linear-gradient(180deg, #e6f4d8, #a9d18e 60%, #5f8f4a)', pageText: '#21401a', face: ['#d9efc6', '#c3e3a6', '#a5d184'], rim: ['#ffffff', '#f7c6d4', '#e597ae', '#fbe0e8'], segments: { fills: ['#5f8f4a', '#6fa155'], gap: 1.2, border: '#ffffff' }, hub: ['#fff6d5', '#f6d55c', '#c9a227'], titleColor: '#3c6b2e', palette: ['#c2185b', '#1e88e5', '#f57c00', '#6a1b9a', '#00897b', '#d81b60', '#5d4037', '#3949ab', '#e53935', '#7cb342'] },
+    summer: { page: 'linear-gradient(180deg, #ffe7a3, #ffb86b 50%, #3fa7c4)', pageText: '#14343f', face: ['#7fd3e6', '#4dbad6', '#2a97b7'], rim: ['#fff3c4', '#ffd54f', '#e0a800', '#ffe58a'], segments: { fills: ['#f28c38', '#f6a04d'], gap: 1.2, border: '#fff3c4' }, hub: ['#fff3c4', '#ffd54f', '#e0a800'], titleColor: '#ffffff', palette: ['#d62828', '#003049', '#7b2cbf', '#ffffff', '#2b9348', '#e85d04', '#1d3557', '#ff006e', '#3a0ca3', '#606c38'] },
+    autumn: { page: 'radial-gradient(circle at 50% 40%, #6b3a1e, #3a1f10 75%)', pageText: '#fbe8cf', face: ['#f3dcb6', '#e8c693', '#d4a96a'], rim: ['#e0742a', '#b5521f', '#7c3412', '#d0662a'], segments: { fills: ['#9c3d1c', '#b5521f'], gap: 1.2, border: '#fbe8cf' }, hub: ['#ffd27a', '#e07b2c', '#8a3412'], titleColor: '#9c3d1c', palette: ['#7b1e1e', '#1f4e79', '#2e6b3a', '#6a3d7a', '#b07a1a', '#1f6f6a', '#4a4a4a', '#8a2f5a', '#5a6b1a', '#a3501f'] }
+  };
+  function seasonNow() { const m = new Date().getMonth(); return m < 2 || m === 11 ? 'winter' : m < 5 ? 'spring' : m < 8 ? 'summer' : 'autumn'; }
+  const SEASON_BASE = { label: 'Seasons', sub: 'changes through the year', chip: 'rgba(0,0,0,.18)', chipBorder: 'rgba(255,255,255,.3)', line: 'rgba(255,255,255,.55)', text: '#ffffff',
+    font: "'Quicksand', 'Avenir Next', sans-serif", weight: 700, charW: .6, cap: 24, spacing: .5, lineH: 1.1, nameFont: "'Quicksand', sans-serif",
+    hand: 'slim', tagFill: '#ffffff', tagText: '#222222', hubStroke: '#333333', ornament: 'dot', shadow: true, decorBack: 'season' };
+  const theme = () => S.theme === 'seasons'
+    ? T_(Object.assign({}, SEASON_BASE, SEASON_LOOKS[seasonNow()], { season: seasonNow(), text: seasonNow() === 'autumn' || seasonNow() === 'spring' ? '#3a2410' : '#ffffff' }))
+    : (THEMES[S.theme] || THEMES.enchanted);
 
   // ---------------- state ----------------
   const svg = document.getElementById('clock'), topSvg = document.getElementById('clockTop'), legend = document.getElementById('legend'), statusEl = document.getElementById('status');
@@ -594,13 +701,14 @@
   }
   // Turning the screen keeps the list on the same physical side of the frame:
   // turned right puts the "right" list below the dial, turned left puts it above.
+  const shownRotate = () => frameEdit ? 'none' : S.rotate;   // frame edits are previewed held wide
   function applyRotation() {
-    const html = document.documentElement, turned = S.rotate === 'cw' || S.rotate === 'ccw';
+    const html = document.documentElement, turned = shownRotate() === 'cw' || shownRotate() === 'ccw';
     html.classList.toggle('lite', !!S.lite);
-    html.classList.toggle('rot-cw', S.rotate === 'cw'); html.classList.toggle('rot-ccw', S.rotate === 'ccw');
+    html.classList.toggle('rot-cw', shownRotate() === 'cw'); html.classList.toggle('rot-ccw', shownRotate() === 'ccw');
     const port = turned ? innerWidth > innerHeight : innerHeight > innerWidth;
     html.classList.toggle('port', port);
-    document.querySelector('.wrap').classList.toggle('list-left', (S.legendPos === 'left') !== (S.rotate === 'ccw'));
+    document.querySelector('.wrap').classList.toggle('list-left', (S.legendPos === 'left') !== (shownRotate() === 'ccw'));
   }
   addEventListener('resize', () => { applyRotation(); applyLayout(); });
 
@@ -624,7 +732,7 @@
     const fb = document.getElementById('frameBox'); if (fb) fb.style.display = frame ? '' : 'none';
     for (const k of ['left', 'top', 'width', 'height']) { box.style[k] = ''; legend.style[k] = ''; }
     legend.style.fontSize = ''; legend.style.gridTemplateColumns = '';
-    const wrap = document.querySelector('.wrap'), W = wrap.clientWidth, H = wrap.clientHeight, turned = S.rotate === 'cw' || S.rotate === 'ccw';
+    const wrap = document.querySelector('.wrap'), W = wrap.clientWidth, H = wrap.clientHeight, turned = shownRotate() === 'cw' || shownRotate() === 'ccw';
     if (!frame) {
       if (S.legendPos === 'off' || !legend.children.length) return;
       const d = box.getBoundingClientRect(), port = html.classList.contains('port');
@@ -634,11 +742,11 @@
     }
     // Frame positions are given for the screen held wide; turn them to match the screen direction.
     const LW = turned ? H : W, LH = turned ? W : H, P = (v, d) => (Number(S[v]) || FRAME_DEFAULTS[v] || d) / 100;
-    const map = (fx, fy) => S.rotate === 'cw' ? [1 - fy, fx] : S.rotate === 'ccw' ? [fy, 1 - fx] : [fx, fy];
-    const ds = P('fDial', 100) * LH, [dx, dy] = map(P('fDialX', 28.5), P('fDialY', 50));
+    const map = (fx, fy) => shownRotate() === 'cw' ? [1 - fy, fx] : shownRotate() === 'ccw' ? [fy, 1 - fx] : [fx, fy];
+    const ds = P('fDial', 100) * LH, [dx, dy] = map(P('fDialX', 32.2), P('fDialY', 50));
     Object.assign(box.style, { width: ds + 'px', height: ds + 'px', left: (dx * W - ds / 2) + 'px', top: (dy * H - ds / 2) + 'px' });
-    let nw = P('fNamesW', 34.1) * LW, nh = P('fNamesH', 55.8) * LH; if (turned) [nw, nh] = [nh, nw];
-    const [nx, ny] = map(P('fNamesX', 81.5), P('fNamesY', 50));
+    let nw = P('fNamesW', 31.5) * LW, nh = P('fNamesH', 55.8) * LH; if (turned) [nw, nh] = [nh, nw];
+    const [nx, ny] = map(P('fNamesX', 82.8), P('fNamesY', 50));
     Object.assign(legend.style, { width: nw + 'px', height: nh + 'px', left: (nx * W - nw / 2) + 'px', top: (ny * H - nh / 2) + 'px' });
     fitLegend(nw, nh, 60);
   }
@@ -1246,6 +1354,7 @@
   $('demo').onclick = () => { panel.classList.remove('open'); startDemo(); };
   $('copyCode').onclick = async () => {
     const { pass, ...rest } = S;
+    if (frameEdit) rest._frame = 1;   // tells the frame to take the Frame-tab settings from this code too
     const code = btoa(unescape(encodeURIComponent(JSON.stringify(rest))));
     $('code').value = code; $('code').select();
     try { await navigator.clipboard.writeText(code); msg.textContent = 'Code copied. Paste it on the other device, then add the password.'; }
@@ -1308,7 +1417,7 @@
   // keyboard and gets its settings back after every power cut. The address is cleaned right away.
   let wantDemo = false;
   (function fromAddress() {
-    if (!/[#&](setup|demo|lite)=/.test(location.hash)) return;
+    if (!/[#&](setup|demo|lite|frameedit)=/.test(location.hash)) return;
     const kv = {};
     location.hash.slice(1).split('&').forEach(p => { const i = p.indexOf('='); if (i > 0) { try { kv[p.slice(0, i)] = decodeURIComponent(p.slice(i + 1)); } catch (e) {} } });
     if (kv.setup) try {
@@ -1317,6 +1426,10 @@
       S = migrate(Object.assign({}, DEFAULTS, { pass: S.pass }, data, kv.pass ? { pass: kv.pass } : {}));
       save(S); dialKey = ''; hands = {};
     } catch (e) {}
+    if (kv.frameedit) {              // opened from the frame's settings page with the frame's current look
+      try { const data = JSON.parse(decodeURIComponent(escape(atob(kv.frameedit.trim())))); delete data.pass; frameEdit = true; S = migrate(Object.assign({}, DEFAULTS, data)); mem = S; } catch (e) {}
+      if (frameEdit) { document.documentElement.classList.add('frame-edit'); wantDemo = true; demoCount = 6; }
+    }
     if (kv.lite === '1') { S.lite = true; save(S); }
     if (Number(kv.demo) >= 1) { wantDemo = true; if (Number(kv.demo) > 1) demoCount = Number(kv.demo); }   // #demo=10 shows 10 sample people
     if (kv.note) { const l = kv.note.slice(0, 160).split('\n'); showNotes([{ title: l[0], lines: l.slice(1) }], 90); }
@@ -1327,6 +1440,7 @@
   render();
   updateDim(); applyLayout();
   if (wantDemo) startDemo(); else if (hasConnection()) connect(); else openPanel('conn');
+  if (frameEdit) setTimeout(() => openPanel('look'), 300);
   if (document.fonts) document.fonts.ready.then(() => { dialKey = ''; render(); });
 })();
 </script>
