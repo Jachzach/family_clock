@@ -12,7 +12,7 @@
 <title>Family Clock</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=B612:wght@700&family=Caveat:wght@600&family=Cinzel+Decorative:wght@700&family=Dancing+Script:wght@700&family=Inter:wght@300;400;600&family=Lobster&family=Overpass:wght@700&family=Righteous&family=Josefin+Sans:wght@700&family=Alfa+Slab+One&family=IM+Fell+English+SC&family=Quicksand:wght@700&family=Nunito:wght@600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=B612:wght@700&family=Caveat:wght@600&family=Cinzel+Decorative:wght@700&family=Dancing+Script:wght@700&family=Inter:wght@300;400;600&family=Lobster&family=Overpass:wght@700&family=Righteous&family=Josefin+Sans:wght@700&family=Alfa+Slab+One&family=IM+Fell+English+SC&family=Quicksand:wght@700&family=Nunito:wght@600;700&family=Playfair+Display:wght@700&family=Pacifico&family=Great+Vibes&family=Bebas+Neue&family=Special+Elite&family=Fredoka:wght@600&display=swap" rel="stylesheet">
 <style>
   :root { --page: #1d1712; --page-text: #f3e6c8; --chip: rgba(243,230,200,.06); --chip-border: rgba(233,207,138,.2); --name-font: Georgia, serif; }
   * { box-sizing: border-box; }
@@ -76,8 +76,8 @@
   .card { background: #fbf7ee; color: #2b2116; width: min(560px, 94vw); max-height: 92vh; display: flex; flex-direction: column; border-radius: 14px; box-shadow: 0 20px 60px rgba(0,0,0,.6); font-family: system-ui, -apple-system, sans-serif; overflow: hidden; }
   .card header { padding: 18px 22px 0; }
   .card h2 { margin: 0 0 10px; font-size: 20px; }
-  .tabs { display: flex; gap: 4px; border-bottom: 1px solid #e3d8c3; }
-  .tabs button { flex: 1; padding: 9px 4px; border: 0; background: none; font-size: 14px; color: #7a6a52; cursor: pointer; border-bottom: 3px solid transparent; }
+  .tabs { display: flex; gap: 2px; border-bottom: 1px solid #e3d8c3; overflow-x: auto; scrollbar-width: none; }
+  .tabs button { flex: 1 0 auto; padding: 9px 7px; white-space: nowrap; border: 0; background: none; font-size: 14px; color: #7a6a52; cursor: pointer; border-bottom: 3px solid transparent; }
   .tabs button.on { color: #2b2116; border-color: #a07a2c; font-weight: 600; }
   .body { padding: 10px 22px 14px; overflow: auto; flex: 1; }
   .tab { display: none; } .tab.on { display: block; }
@@ -113,7 +113,21 @@
   html.frame-edit .frame-note { display: none; }
   .edit-banner { display: none; background: #5e4416; color: #fbf3df; font-size: 13px; padding: 8px 22px; }
   html.frame-edit .edit-banner { display: block; }
-  html.frame-edit #saveConnect { display: none; }
+  html.frame-edit #saveConnect, html.frame-edit #demo, html.frame-edit #connFields { display: none; }
+  #sendFrame, .frame-only { display: none; }
+  html.frame-edit #sendFrame { display: block; } html.frame-edit .frame-only { display: block; }
+  h3.sect { font-size: 15px; margin: 22px 0 2px; padding-top: 12px; border-top: 1px solid #e3d8c3; }
+  .tab > h3.sect:first-child { border-top: 0; padding-top: 0; margin-top: 4px; }
+  .cust { display: grid; gap: 6px; margin-top: 8px; }
+  .crow { display: grid; grid-template-columns: 1fr auto auto; align-items: center; gap: 8px; font-size: 14px; }
+  .crow select { font: inherit; padding: 6px; border: 1px solid #d9cbb0; border-radius: 6px; background: #fff; max-width: 13em; }
+  .crow input[type=color] { width: 44px; height: 30px; padding: 0; border: 1px solid #d9cbb0; border-radius: 6px; background: none; }
+  .crow.own span::after { content: ' (changed)'; color: #8a6d4a; font-size: 12px; }
+  .undo { border: 1px solid #d9cbb0; background: #faf6ec; border-radius: 6px; cursor: pointer; width: 30px; height: 30px; }
+  .crow:not(.own) .undo { visibility: hidden; }
+  .hint { font-size: 12px; color: #7a6a55; margin: 6px 0 0; }
+  .num-grid.inch label { position: relative; }
+  .num-grid.inch em { display: block; font-style: normal; font-size: 11px; color: #8a7a62; font-weight: 400; }
 </style>
 </head>
 <body>
@@ -131,33 +145,48 @@
       <h2>Clock settings</h2><button class="x" id="closePanel" aria-label="Close settings">×</button>
 
       <div class="tabs" id="tabs">
-        <button data-tab="look" class="on">Look</button>
-        <button data-tab="places">Places</button>
-        <button data-tab="people">People</button>
+        <button data-tab="look" class="on">Style</button>
+        <button data-tab="layout">Layout</button>
+        <button data-tab="people">People &amp; places</button>
         <button data-tab="sounds">Sounds</button>
-          <button data-tab="frame">Frame</button>
-          <button data-tab="conn">Connection</button>
+        <button data-tab="frame">Screen</button>
+        <button data-tab="conn">Connection</button>
       </div>
-      <div class="edit-banner">Editing the frame's look (shown here with sample people). When you are done: <b>Connection → Copy this device's code</b>, then paste it on the frame's page.</div>
+      <div class="edit-banner">You're changing the <b>frame's</b> settings. Nothing is saved on this phone or computer. When you're done, tap <b>Send to the frame</b>.</div>
     </header>
     <div class="body">
       <div class="tab on" data-tab="look">
         <label>Clock face</label>
         <div class="choices three" id="themeChoices"></div>
+        <h3 class="sect">Customize this face</h3>
+        <p>Changes here are kept for this face only. ↺ puts one thing back to the face's own.</p>
+        <div class="cust" id="custColors"></div>
+        <div class="cust">
+          <div class="crow"><span>Writing style</span><select id="cFont"></select><button class="undo" data-undo="font" title="Back to the face's own">↺</button></div>
+          <div class="crow"><span>Arm shape</span><select id="cHand"></select><button class="undo" data-undo="hand" title="Back to the face's own">↺</button></div>
+          <div class="crow"><span>Pattern on the dial</span><select id="cDeco"></select><button class="undo" data-undo="deco" title="Back to the face's own">↺</button></div>
+        </div>
+        <p class="hint" id="handHint">Arm shape is used when people's names are shown as name tags (Layout tab).</p>
+        <label>Depth</label>
+        <div class="choices" data-key="depth">
+          <button data-v="flat">Flat</button>
+          <button data-v="3d">3D<small>shadows under the arms</small></button>
+        </div>
+        <label>Your own background picture (optional web address, e.g. face.png in the same GitHub folder)</label>
+        <input type="text" id="faceImage" placeholder="face.png" autocapitalize="off" autocorrect="off">
+        <button class="small-btn" id="custReset">Put this face back the way it came</button>
+      </div>
+      <div class="tab" data-tab="layout">
         <label>Place names</label>
         <div class="choices" data-key="labels">
           <button data-v="curved">Around the dial<small>curved, across the arms</small></button>
           <button data-v="radial">Along the arms<small>reads outward from the centre</small></button>
         </div>
         <label>People's names</label>
-        <div class="choices" data-key="armNames">
+        <div class="choices three" data-key="armNames">
           <button data-v="tag">Name tags<small>a round tag near each tip</small></button>
           <button data-v="along">Written on the arm<small>wide arms with the name along them</small></button>
-        </div>
-        <label>Depth</label>
-        <div class="choices" data-key="depth">
-          <button data-v="flat">Flat</button>
-          <button data-v="3d">3D<small>shadows under the arms</small></button>
+          <button data-v="script">The name is the arm<small>a script name, like a wire clock hand</small></button>
         </div>
         <label>Real time</label>
         <div class="choices" data-key="showTime">
@@ -190,21 +219,13 @@
           <button data-v="any">Arriving anywhere</button>
         </div>
         <div class="times"><span>Show it for</span><input type="number" id="arriveSecs" min="5" max="3600" step="5" style="width:6em"><span>seconds</span></div>
-        <label>Dim the screen at night</label>
-        <div class="choices" data-key="dimOn">
-          <button data-v="false">Off</button>
-          <button data-v="true">On</button>
-        </div>
-        <div class="times"><span>From</span><input type="time" id="dimFrom" step="60"><span>to</span><input type="time" id="dimTo" step="60"><span>at</span><input type="number" id="dimLevel" min="5" max="95" step="5" style="width:4.5em"><span>% brightness</span></div>
-        <label>Your own background picture (optional web address, e.g. face.png in the same GitHub folder)</label>
-        <input type="text" id="faceImage" placeholder="face.png" autocapitalize="off" autocorrect="off">
-      </div>
-      <div class="tab" data-tab="places">
-        <p>Order around the dial, starting at the top and going clockwise. This only changes this screen; new places from Home Assistant are added at the end.</p>
-        <div class="list" id="placeList"></div>
-        <button class="small-btn" id="resetPlaces">Reset to Home Assistant order</button>
       </div>
       <div class="tab" data-tab="people">
+        <h3 class="sect">Places</h3>
+        <p>Order around the dial, starting at the top and going clockwise. New places are added at the end.</p>
+        <div class="list" id="placeList"></div>
+        <button class="small-btn" id="resetPlaces">Reset to default order</button>
+        <h3 class="sect">People</h3>
         <p>Tap a colour to change it. Top of the list gets the longest arm.</p>
         <div class="list" id="peopleList"></div>
         <button class="small-btn" id="resetPeople">Reset colours and order</button>
@@ -237,26 +258,27 @@
           <button data-v="true">Count the hours<small>3 rings at 3 o'clock</small></button>
         </div>
         <p style="margin-top:10px">A "Lost" place in the list above works like any other place: pick a sound for it to be alerted when someone's phone stops reporting.</p>
-        <p style="margin-top:10px">Want a special sound, like a school song for a college? Ask whoever set up your clock: they can add a sound file and pick it here as "Sound file".</p>
       </div>
       <div class="tab" data-tab="frame">
-        <p id="frameNote" class="frame-note">These settings are for the wooden frame. To change them, open the frame's settings page (its address shows on the clock when it starts) and tap the link there.</p>
+        <h3 class="sect">Fit to the wooden frame</h3>
+        <p id="frameNote" class="frame-note">Only for the wooden frame. To change these, open the frame's settings page (its address shows on the clock when it starts) and tap <b>Open the clock settings</b> there.</p>
         <div id="frameControls">
-        <label>Layout</label>
         <div class="choices" data-key="layout">
           <button data-v="auto">Automatic<small>fits any screen</small></button>
           <button data-v="frame">Maximize view<small>dial and names sized to the frame's windows</small></button>
         </div>
         <div id="frameBox">
-          <p style="margin:6px 0 0">Measured across the screen held wide: left/right and up/down are where the centre sits, in % of the screen's width or height. Sizes are in % too.</p>
-          <div class="num-grid">
-            <label>Dial size (% of height)<input type="number" step="0.5" data-f="fDial"></label>
-            <label>Dial left/right (%)<input type="number" step="0.5" data-f="fDialX"></label>
-            <label>Dial up/down (%)<input type="number" step="0.5" data-f="fDialY"></label>
-            <label>Names left/right (%)<input type="number" step="0.5" data-f="fNamesX"></label>
-            <label>Names up/down (%)<input type="number" step="0.5" data-f="fNamesY"></label>
-            <label>Names width (% of width)<input type="number" step="0.5" data-f="fNamesW"></label>
-            <label>Names height (% of height)<input type="number" step="0.5" data-f="fNamesH"></label>
+          <p style="margin:6px 0 0">Measure in inches with the screen held wide. "From left" and "from top" are from the edge of the lit screen to the edge of the window. The % is what the clock uses.</p>
+          <div class="num-grid inch">
+            <label>Lit screen width<input type="number" step="0.01" data-in="sw"><em data-pct="sw"></em></label>
+            <label>Lit screen height<input type="number" step="0.01" data-in="sh"><em data-pct="sh"></em></label>
+            <label>Dial window across<input type="number" step="0.01" data-in="dd"><em data-pct="dd"></em></label>
+            <label>Dial window from left<input type="number" step="0.01" data-in="dl"><em data-pct="dl"></em></label>
+            <label>Dial window from top<input type="number" step="0.01" data-in="dt"><em data-pct="dt"></em></label>
+            <label>Names window width<input type="number" step="0.01" data-in="nw"><em data-pct="nw"></em></label>
+            <label>Names window height<input type="number" step="0.01" data-in="nh"><em data-pct="nh"></em></label>
+            <label>Names window from left<input type="number" step="0.01" data-in="nl"><em data-pct="nl"></em></label>
+            <label>Names window from top<input type="number" step="0.01" data-in="nt"><em data-pct="nt"></em></label>
           </div>
           <div class="choices" data-key="fGuide" style="margin-top:8px">
             <button data-v="false">Hide outlines</button>
@@ -264,20 +286,29 @@
           </div>
           <button class="small-btn" id="frameReset">Back to the frame's measurements</button>
         </div>
-        <label>Graphics</label>
-        <div class="choices" data-key="lite">
-          <button data-v="false">Full effects</button>
-          <button data-v="true">Light<small>for the frame and other slow screens</small></button>
         </div>
+        <h3 class="sect">This screen</h3>
         <label>Screen direction</label>
         <div class="choices three" data-key="rotate">
           <button data-v="none">Normal</button>
           <button data-v="cw">Turned right<small>monitor rotated clockwise</small></button>
           <button data-v="ccw">Turned left<small>rotated counter-clockwise</small></button>
         </div>
+        <label>Graphics</label>
+        <div class="choices" data-key="lite">
+          <button data-v="false">Full effects</button>
+          <button data-v="true">Light<small>for the frame and other slow screens</small></button>
         </div>
+        <label>Dim the screen at night</label>
+        <div class="choices" data-key="dimOn">
+          <button data-v="false">Off</button>
+          <button data-v="true">On</button>
+        </div>
+        <div class="times"><span>From</span><input type="time" id="dimFrom" step="60"><span>to</span><input type="time" id="dimTo" step="60"><span>at</span><input type="number" id="dimLevel" min="5" max="95" step="5" style="width:4.5em"><span>% brightness</span></div>
       </div>
       <div class="tab" data-tab="conn">
+        <p class="frame-only">The frame keeps its own connection, so it isn't shown or changed here.</p>
+        <div id="connFields">
         <p>Saved on this device only. Use the read-only <b>clock</b> login.</p>
         <label>Broker address</label>
         <input type="text" id="host" placeholder="xxxxxx.ala.us-east-1.emqxsl.com" autocapitalize="off" autocorrect="off">
@@ -288,6 +319,7 @@
         <div class="row">
           <div><label>Username</label><input type="text" id="user" value="clock" autocapitalize="off" autocorrect="off"></div>
           <div><label>Password</label><input type="password" id="pass"></div>
+        </div>
         </div>
         <label>Setup code (copies look, order, colours and address to another device; password not included)</label>
         <textarea id="code" placeholder="Paste a setup code here, then tap Apply code"></textarea>
@@ -300,6 +332,7 @@
     <footer>
       <button id="demo">Preview with sample data</button>
       <button class="primary" id="saveConnect">Save &amp; connect</button>
+      <button class="primary" id="sendFrame">Send to the frame</button>
       <div class="msg" id="msg"></div>
     </footer>
   </div>
@@ -404,7 +437,7 @@
       for (let r = 160; r < R_RING; r += 3.2) el('circle', { cx: C, cy: C, r: r.toFixed(1), 'stroke-width': .6, opacity: (r % 19 < 3 ? .09 : .035) }, gr);
       el('path', { d: sector(150, R_RING, 300, 340), fill: '#ffffff', opacity: .05 }, g);
       el('path', { d: sector(150, R_RING, 120, 160), fill: '#ffffff', opacity: .05 }, g);
-      el('circle', { cx: C, cy: C, r: 150, fill: T.centerLabel }, g);
+      el('circle', { cx: C, cy: C, r: 150, fill: T.centerLabel || '#d9542b' }, g);
       el('circle', { cx: C, cy: C, r: 142, fill: 'none', stroke: '#fff4e6', 'stroke-width': 1.2, opacity: .6 }, g);
       el('circle', { cx: C, cy: C, r: 96, fill: 'none', stroke: '#fff4e6', 'stroke-width': .8, opacity: .35 }, g);
     },
@@ -443,7 +476,7 @@
       const step = 360 / Math.max(slots.length, 1);
       slots.forEach((_, i) => {
         const a = i * step + step / 2, [x0, y0] = pt(R_BAND_IN - 58, a - 4), [x1, y1] = pt(R_BAND_IN - 58, a + 4), [x2, y2] = pt(R_BAND_IN - 8, a);
-        el('path', { d: `M${x0},${y0} L${x1},${y1} L${x2},${y2} Z`, fill: i % 2 ? T.segments.fills[0] : T.segments.fills[1], stroke: '#ffffff', 'stroke-width': 1.5, opacity: .9 }, g);
+        el('path', { d: `M${x0},${y0} L${x1},${y1} L${x2},${y2} Z`, fill: (T.segments ? T.segments.fills : [T.rim[1], T.rim[2]])[i % 2 ? 0 : 1], stroke: '#ffffff', 'stroke-width': 1.5, opacity: .9 }, g);
       });
       el('circle', { cx: C, cy: C, r: R_BAND_IN - 66, fill: 'none', stroke: '#ffffff', 'stroke-width': 2, opacity: .35, 'stroke-dasharray': '3 9' }, g);
     },
@@ -460,7 +493,7 @@
       el('circle', { cx: C, cy: C, r: 52, fill: 'none', stroke: '#7a5a2e', 'stroke-width': 1.5, opacity: .6 }, g);
     },
     season(g, T) {                                       // snow, blossom, sun or leaves depending on the time of year
-      const r = rng(5), s = T.season;
+      const r = rng(5), s = T.season || seasonNow();
       for (let i = 0; i < 26; i++) {
         const [x, y] = pt(60 + r() * (R_BAND_IN - 100), r() * 360), z = 9 + r() * 12, rot = r() * 360;
         if (s === 'winter') { const fl = el('g', { stroke: '#ffffff', 'stroke-width': 2, opacity: .55, 'stroke-linecap': 'round' }, g); for (let k = 0; k < 3; k++) { const a = rad(rot + k * 60); el('line', { x1: x - z * Math.cos(a), y1: y - z * Math.sin(a), x2: x + z * Math.cos(a), y2: y + z * Math.sin(a) }, fl); } }
@@ -472,11 +505,19 @@
     },
     woodgrain(g, T) {                                    // soft birch grain across the face
       const cp = el('clipPath', { id: 'woodclip' }, g); el('circle', { cx: C, cy: C, r: R_BAND_IN - 2 }, cp);
-      const r = rng(2), gr = el('g', { fill: 'none', stroke: '#c7a77b', 'stroke-width': 1.2, opacity: .28, 'clip-path': 'url(#woodclip)' }, g);
+      const r = rng(2), gr = el('g', { fill: 'none', stroke: isHex(T.face[1]) ? shade(T.face[1], -.22) : '#c7a77b', 'stroke-width': 1.2, opacity: .3, 'clip-path': 'url(#woodclip)' }, g);
       for (let i = 0; i < 22; i++) {
         const y = C - R_BAND_IN + 20 + i * ((2 * R_BAND_IN - 40) / 21), k = 6 + r() * 14;
         el('path', { d: `M${C - R_BAND_IN},${y} C${C - 150},${y - k} ${C + 60},${y + k} ${C + R_BAND_IN},${y - k / 2}` }, gr);
       }
+    },
+    confetti(g, T) {                                     // scattered dots in the people colours
+      const r = rng(9);
+      for (let i = 0; i < 70; i++) { const [x, y] = pt(40 + Math.sqrt(r()) * (R_BAND_IN - 60), r() * 360); el('circle', { cx: x.toFixed(1), cy: y.toFixed(1), r: (3 + r() * 6).toFixed(1), fill: T.palette[i % T.palette.length], opacity: .35 }, g); }
+    },
+    rays(g, T) {                                         // soft rays from the centre
+      const n = 24, cl = isHex(T.text) ? T.text : '#ffffff';
+      for (let i = 0; i < n; i += 2) el('path', { d: sector(0, R_BAND_IN - 4, i * 360 / n, (i + 1) * 360 / n), fill: cl, opacity: .06 }, g);
     },
     geometry(g, T) {
       const cp = el('clipPath', { id: 'geoclip' }, g); el('circle', { cx: C, cy: C, r: R_BAND_IN - 2 }, cp);
@@ -648,17 +689,17 @@
   // ---------------- settings (this device only) ----------------
   const KEY = 'family-clock-settings';
   try { if (!localStorage.getItem(KEY) && localStorage.getItem('weasley-clock-settings')) localStorage.setItem(KEY, localStorage.getItem('weasley-clock-settings')); } catch (e) {}
-  const DEFAULTS = { host: '', port: '8084', topic: 'clock/state', user: 'clock', pass: '', title: '', theme: 'enchanted', labels: 'curved', armNames: 'tag', depth: 'flat', showTime: false, legendPos: '', showArms: true, faceImage: '', order: null, peopleOrder: null, colors: {}, sound: 'home', soundType: 'doorbell', soundVol: 'medium', quietNight: true, rotate: 'none', lite: false, soundOn: true, placeSounds: {}, quietOn: true, quietFrom: '22:00', quietTo: '07:00', nameAnim: 'instant', arriveMsg: 'off', arriveSecs: 60, dimOn: false, dimFrom: '22:00', dimTo: '07:00', dimLevel: 35, chime: 'none', chimeCount: false, layout: 'auto', fGuide: false, fDial: 101, fDialX: 32.2, fDialY: 50, fNamesX: 82.8, fNamesY: 50, fNamesW: 31.5, fNamesH: 55.8 };
+  const DEFAULTS = { host: '', port: '8084', topic: 'clock/state', user: 'clock', pass: '', title: '', theme: 'enchanted', labels: 'curved', armNames: 'tag', depth: 'flat', showTime: false, legendPos: '', showArms: true, faceImage: '', order: null, peopleOrder: null, colors: {}, sound: 'home', soundType: 'doorbell', soundVol: 'medium', quietNight: true, rotate: 'none', lite: false, soundOn: true, placeSounds: {}, quietOn: true, quietFrom: '22:00', quietTo: '07:00', nameAnim: 'instant', arriveMsg: 'off', arriveSecs: 60, dimOn: false, dimFrom: '22:00', dimTo: '07:00', dimLevel: 35, chime: 'none', chimeCount: false, layout: 'auto', fGuide: false, custom: {}, fScrW: 13.51, fScrH: 7.62, fDial: 101, fDialX: 32.23, fDialY: 50, fNamesX: 82.76, fNamesY: 50, fNamesW: 31.46, fNamesH: 55.8 };
   let mem = null;
-  const FRAME_DEFAULTS = { fDial: 101, fDialX: 32.2, fDialY: 50, fNamesX: 82.8, fNamesY: 50, fNamesW: 31.5, fNamesH: 55.8 };   // from the frame design: 7.4" dial window 0.65" in from the left of the screen, 4.25" x 4.25" names window
+  let frameEdit = false;   // editing the wooden frame from its settings page: nothing is saved on this device
+  const FRAME_DEFAULTS = { fScrW: 13.51, fScrH: 7.62, fDial: 101, fDialX: 32.23, fDialY: 50, fNamesX: 82.76, fNamesY: 50, fNamesW: 31.46, fNamesH: 55.8 };   // from the frame design: 7.4" dial window 0.65" in from the left of the screen, 4.25" x 4.25" names window
   function migrate(s) {   // settings saved by older versions of this page
     if (s.theme === 'ink') s.theme = 'classic';   // Ink & Paper was retired
     if (s.sound === 'off') { s.soundOn = false; s.sound = 'home'; }
     if (s.quietNight === false) { s.quietOn = false; delete s.quietNight; }
     return s;
   }
-  function load() { let s = null; try { s = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) {} return migrate(Object.assign({}, DEFAULTS, s || mem || {})); }
-  let frameEdit = false;   // editing the wooden frame's look from its settings page: nothing is saved on this device
+  function load() { if (frameEdit) return migrate(Object.assign({}, DEFAULTS, mem || {})); let s = null; try { s = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) {} return migrate(Object.assign({}, DEFAULTS, s || mem || {})); }
   function save(s) { mem = s; if (frameEdit) return; try { localStorage.setItem(KEY, JSON.stringify(s)); } catch (e) {} }
   let S = load();
   if (!THEMES[S.theme]) S.theme = 'enchanted';
@@ -674,9 +715,67 @@
   const SEASON_BASE = { label: 'Seasons', sub: 'changes through the year', chip: 'rgba(0,0,0,.18)', chipBorder: 'rgba(255,255,255,.3)', line: 'rgba(255,255,255,.55)', text: '#ffffff',
     font: "'Quicksand', 'Avenir Next', sans-serif", weight: 700, charW: .6, cap: 24, spacing: .5, lineH: 1.1, nameFont: "'Quicksand', sans-serif",
     hand: 'slim', tagFill: '#ffffff', tagText: '#222222', hubStroke: '#333333', ornament: 'dot', shadow: true, decorBack: 'season' };
-  const theme = () => S.theme === 'seasons'
+  const baseTheme = () => S.theme === 'seasons'
     ? T_(Object.assign({}, SEASON_BASE, SEASON_LOOKS[seasonNow()], { season: seasonNow(), text: seasonNow() === 'autumn' || seasonNow() === 'spring' ? '#3a2410' : '#ffffff' }))
     : (THEMES[S.theme] || THEMES.enchanted);
+  const theme = () => customize(baseTheme());
+
+  // ---------------- customizing a face ----------------
+  // Each face keeps its own changes in S.custom[<face>]: colours, writing style, arm shape, dial pattern.
+  // A new colour keeps the face's own light-to-dark shading (gradients, bevels) and only swaps the colour.
+  const HEX = /#(?:[0-9a-f]{6}|[0-9a-f]{3})\b/gi;
+  const toRgb = x => { x = x.replace('#', ''); if (x.length === 3) x = x.replace(/./g, c => c + c); const n = parseInt(x, 16); return [n >> 16, (n >> 8) & 255, n & 255]; };
+  const toHex = (r, g, b) => '#' + [r, g, b].map(v => Math.round(Math.max(0, Math.min(255, v))).toString(16).padStart(2, '0')).join('');
+  function toHsl(hex) { let [r, g, b] = toRgb(hex).map(v => v / 255); const mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2; let hh = 0, s = 0;
+    if (mx !== mn) { const d = mx - mn; s = l > .5 ? d / (2 - mx - mn) : d / (mx + mn); hh = mx === r ? (g - b) / d + (g < b ? 6 : 0) : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; hh /= 6; } return [hh, s, l]; }
+  function fromHsl(hh, s, l) { if (!s) return toHex(l * 255, l * 255, l * 255); const q = l < .5 ? l * (1 + s) : l + s - l * s, p = 2 * l - q;
+    const f = t => { t = (t + 1) % 1; return t < 1 / 6 ? p + (q - p) * 6 * t : t < .5 ? q : t < 2 / 3 ? p + (q - p) * (2 / 3 - t) * 6 : p; }; return toHex(f(hh + 1 / 3) * 255, f(hh) * 255, f(hh - 1 / 3) * 255); }
+  const shade = (hex, dl) => { const [hh, s, l] = toHsl(hex); return fromHsl(hh, s, Math.max(0, Math.min(1, l + dl))); };
+  const lum = hex => { const [r, g, b] = toRgb(hex).map(v => { v /= 255; return v <= .03928 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4); }); return .2126 * r + .7152 * g + .0722 * b; };
+  const contrast = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + .05) / (Math.min(x, y) + .05); };
+  const isHex = v => typeof v === 'string' && /^#(?:[0-9a-f]{6}|[0-9a-f]{3})$/i.test(v);
+  const readable = (cur, bg) => !isHex(bg) ? cur : isHex(cur) && contrast(cur, bg) >= 3 ? cur : (contrast('#ffffff', bg) >= contrast('#1a1a1a', bg) ? '#ffffff' : '#1a1a1a');
+  const mainHex = v => { const all = String(v).match(HEX) || []; return all.length ? all[Math.floor((all.length - 1) / 2)] : null; };
+  // swap every colour in a CSS value or list for the new colour, keeping how much lighter/darker each one was
+  function recolor(v, c) {
+    const ref = mainHex(v); if (!ref) return v;
+    const [, , l0] = toHsl(ref), [hh, s, l] = toHsl(c);
+    const one = x => fromHsl(hh, s, Math.max(0, Math.min(1, l + toHsl(x)[2] - l0)));
+    return Array.isArray(v) ? v.map(x => isHex(x) ? one(x) : x) : String(v).replace(HEX, one);
+  }
+  const custOf = () => (S.custom && S.custom[S.theme]) || {};
+  function customize(T0) {
+    const c = custOf(); if (!Object.keys(c).length) return T0;
+    const T = Object.assign({}, T0);
+    if (c.font && FONTS[c.font]) Object.assign(T, FONTS[c.font].props);
+    if (c.hand) T.hand = c.hand;
+    if (c.deco) T.decorBack = c.deco === 'none' ? null : c.deco;
+    if (c.page) { T.page = recolor(T.page, c.page); const pt2 = readable(T.pageText, c.page); if (pt2 !== T.pageText) { T.pageText = pt2; const [r, g, b] = toRgb(pt2); T.chip = `rgba(${r},${g},${b},.07)`; T.chipBorder = `rgba(${r},${g},${b},.25)`; } }
+    if (c.face) T.face = recolor(T.face, c.face);
+    if (c.rim) { T.rim = recolor(T.rim, c.rim); T.hub = recolor(T.hub, c.rim); }
+    if (c.band || c.band2) {
+      const sg = T.segments || { fills: [shade(T.face[1], -.06), shade(T.face[1], -.1)], gap: 0 };
+      const f0 = c.band || sg.fills[0], f1 = c.band2 || (c.band ? recolor([sg.fills[1]], c.band)[0] : sg.fills[1]);
+      T.segments = Object.assign({}, sg, { fills: [f0, f1] });
+    }
+    if (c.text) T.text = c.text;
+    else if (c.face || c.band || c.band2) T.text = readable(T.text, T.segments ? T.segments.fills[0] : T.face[1]);
+    return T;
+  }
+  // Writing styles: every face's lettering, plus a few extra. Each keeps its own spacing so names still fit.
+  const FONTS = {};
+  const fontProps = T => ({ font: T.font, nameFont: T.nameFont, weight: T.weight, upper: T.upper, charW: T.charW, cap: T.cap, spacing: T.spacing, lineH: T.lineH });
+  Object.entries(THEMES).forEach(([k, T]) => { const src = k === 'seasons' ? T_(SEASON_BASE) : T, nm = src.font.split(',')[0].replace(/'/g, '');
+    if (!FONTS[nm]) FONTS[nm] = { label: `${nm} (${T.label})`, props: fontProps(src) }; });
+  [['Playfair Display', "'Playfair Display', Georgia, serif", 700, false, .6, 26, .5, 1.1],
+   ['Pacifico', "'Pacifico', cursive", 400, false, .55, 28, 0, 1.0],
+   ['Great Vibes', "'Great Vibes', cursive", 400, false, .45, 38, 0, 1.0],
+   ['Bebas Neue', "'Bebas Neue', 'Arial Narrow', sans-serif", 400, true, .45, 30, 1.5, 1.05],
+   ['Special Elite', "'Special Elite', 'Courier New', monospace", 400, false, .62, 24, 0, 1.1],
+   ['Fredoka', "'Fredoka', 'Arial Rounded MT Bold', sans-serif", 600, false, .58, 26, .3, 1.1]
+  ].forEach(([nm, font, weight, upper, charW, cap, spacing, lineH]) => { FONTS[nm] = { label: nm + ' (extra)', props: { font, nameFont: font, weight, upper, charW, cap, spacing, lineH } }; });
+  const HANDS = { ornate: 'Fancy', slim: 'Slim', line: 'Thin line', sketch: 'Pencil arrow', chunky: 'Chunky', brush: 'Brush stroke', arrow: 'Road-sign arrow', needle: 'Needle', spoon: 'Spoon (extra)', paddle: 'Canoe paddle (extra)' };
+  const DECOS = { none: 'Plain', stars: 'Stars & moons', sketchRings: 'Pencil rings', starbursts: 'Starbursts', grooves: 'Record grooves', road: 'Road', cockpit: 'Gauge ticks', geometry: 'Geometric', lake: 'Ripples', pennants: 'Pennants', map: 'Compass rose', season: 'Season of the year', woodgrain: 'Wood grain', confetti: 'Confetti (extra)', rays: 'Sun rays (extra)' };
 
   // ---------------- state ----------------
   const svg = document.getElementById('clock'), topSvg = document.getElementById('clockTop'), legend = document.getElementById('legend'), statusEl = document.getElementById('status');
@@ -753,7 +852,7 @@
 
   function drawDial(slots) {
     const T = theme();
-    const key = JSON.stringify([slots, S.theme, S.labels, S.title, S.depth, S.showTime, S.faceImage, S.armNames, S.legendPos, S.showArms]);
+    const key = JSON.stringify([slots, S.theme, S.labels, S.title, S.depth, S.showTime, S.faceImage, S.armNames, S.legendPos, S.showArms, custOf()]);
     if (key === dialKey) return;
     dialKey = key;
     applyPageTheme(T);
@@ -878,8 +977,8 @@
     } else if (T.hubShape === 'spindle') {
       el('circle', { cx: C, cy: C, r: 15, fill: 'url(#hub)', stroke: T.hubStroke, 'stroke-width': 1.5 }, topSvg);
     } else {
-      el('circle', { cx: C, cy: C, r: T.hand === 'line' || T.hand === 'sketch' ? 12 : 30, fill: 'url(#hub)', stroke: T.hubStroke, 'stroke-width': 2 }, topSvg);
-      if (T.hand !== 'line' && T.hand !== 'sketch') el('circle', { cx: C, cy: C, r: 9, fill: T.hubStroke }, topSvg);
+      el('circle', { cx: C, cy: C, r: T.hand === 'line' || T.hand === 'sketch' || S.armNames === 'script' ? 12 : 30, fill: 'url(#hub)', stroke: T.hubStroke, 'stroke-width': 2 }, topSvg);
+      if (T.hand !== 'line' && T.hand !== 'sketch' && S.armNames !== 'script') el('circle', { cx: C, cy: C, r: 9, fill: T.hubStroke }, topSvg);
     }
     hands = {};
   }
@@ -906,6 +1005,8 @@
       case 'chunky': return `M${C - 11},${C + 40} L${C - 9},${C - len + 18} Q${C},${C - len - 6} ${C + 9},${C - len + 18} L${C + 11},${C + 40} Q${C},${C + 52} ${C - 11},${C + 40} Z`;
       case 'brush': return `M${C - 5},${C + 30} Q${C - 9},${C - len * .5} ${C - 1},${C - len} Q${C + 3},${C - len * .5} ${C + 5},${C + 30} Z`;
       case 'arrow': return `M${C - 8},${C + 30} L${C - 8},${C - len + 34} L${C - 22},${C - len + 34} L${C},${C - len} L${C + 22},${C - len + 34} L${C + 8},${C - len + 34} L${C + 8},${C + 30} Z`;
+      case 'spoon': return `M${C - 3.5},${C + 30} L${C - 3.5},${C - len + 64} C${C - 26},${C - len + 58} ${C - 22},${C - len - 4} ${C},${C - len} C${C + 22},${C - len - 4} ${C + 26},${C - len + 58} ${C + 3.5},${C - len + 64} L${C + 3.5},${C + 30} Z`;
+      case 'paddle': return `M${C - 3.5},${C + 30} L${C - 3.5},${C - len + 96} C${C - 15},${C - len + 82} ${C - 15},${C - len + 10} ${C},${C - len} C${C + 15},${C - len + 10} ${C + 15},${C - len + 82} ${C + 3.5},${C - len + 96} L${C + 3.5},${C + 30} Z`;
       case 'needle': return `M${C - 6},${C + 50} L${C - 3},${C - len + 10} L${C},${C - len} L${C + 3},${C - len + 10} L${C + 6},${C + 50} Z`;
       default: return `M${C - 7},${C + 38} L${C - 3.5},${C - len + 46} L${C - 13},${C - len + 30} L${C},${C - len} L${C + 13},${C - len + 30} L${C + 3.5},${C - len + 46} L${C + 7},${C + 38} Z`;
     }
@@ -918,7 +1019,7 @@
     const T = theme(), n = slots.length, step = 360 / n;
     const people = lastState.people || [], order = displayPeople(), haSlots = lastState.slots || [];
     const lostIdx = slots.findIndex(x => norm(x) === 'lost');
-    const along = S.armNames === 'along';
+    const along = S.armNames === 'along', script = S.armNames === 'script';
 
     const groups = {};
     people.forEach(p => {
@@ -931,7 +1032,7 @@
     const seen = new Set();
     Object.entries(groups).forEach(([idx, list]) => {
       list.sort((a, b) => order.indexOf(a.name) - order.indexOf(b.name));
-      const k = list.length, spread = Math.min(step * .9, (along ? 13 : 11) * (k - 1));
+      const k = list.length, spread = Math.min(step * .9, (along || script ? 13 : 11) * (k - 1));
       list.forEach((p, i) => {
         const rank = order.indexOf(p.name);
         const len = order.length > 1 ? L_MAX - rank * (L_MAX - L_MIN) / (order.length - 1) : L_MAX;
@@ -951,10 +1052,34 @@
           if (angles[p.name] === undefined) angles[p.name] = target - 40;
         }
         h.target = target; h.len = len;
+        if (script) {
+          // The name itself is the arm: a thin wire leaves the centre with a small loop, runs into the
+          // name (written in script along the arm) and carries on past it to a point.
+          h.tag.style.display = 'none'; h.armText.style.display = '';
+          const custFont = custOf().font && FONTS[custOf().font];
+          h.armText.setAttribute('font-family', custFont ? T.nameFont : "'Great Vibes', 'Dancing Script', cursive");
+          h.armText.setAttribute('font-weight', custFont ? (T.weight >= 600 ? 700 : 600) : 400);
+          h.armText.setAttribute('dominant-baseline', 'alphabetic'); h.armText.setAttribute('letter-spacing', 0);
+          h.armText.textContent = p.name;
+          const r1 = 74, room = len - r1 - 26;
+          let fs = 64; h.armText.setAttribute('font-size', fs);
+          let tw = 0; try { tw = h.armText.getComputedTextLength(); } catch (e) {}
+          if (!tw) tw = p.name.length * fs * .42;
+          if (tw > room) { fs = Math.max(16, fs * room / tw); tw = tw * fs / 64; h.armText.setAttribute('font-size', fs.toFixed(1)); }
+          const r2 = r1 + tw;
+          h.mid = r1 + tw / 2;
+          h.path.setAttribute('d', `M${C},${C - 12} C${C + 26},${C - 22} ${C + 22},${C - 58} ${C},${C - 50} C${C - 14},${C - 44} ${C - 8},${C - 30} ${C},${C - 40} L${C},${C - r1 + 4} M${C},${C - r2 + 2} Q${C + 5},${C - (r2 + len) / 2} ${C},${C - len}`);
+          h.path.setAttribute('fill', 'none'); h.path.setAttribute('stroke', color); h.path.setAttribute('stroke-width', 3.2);
+          h.path.setAttribute('stroke-linecap', 'round'); h.path.removeAttribute('filter');
+          h.armText.setAttribute('fill', color);
+          return;
+        }
+        h.armText.setAttribute('dominant-baseline', 'central');
+        h.armText.setAttribute('font-family', T.nameFont); h.armText.setAttribute('font-weight', T.weight >= 600 ? 700 : 600);
         h.path.setAttribute('d', handShape(T, len));
         h.path.setAttribute('fill', color);
         h.path.setAttribute('stroke', T.handStroke); h.path.setAttribute('stroke-width', T.handStroke === 'none' ? 0 : 1.5);
-        if (T.rough) h.path.setAttribute('filter', 'url(#rough)');
+        if (T.rough) h.path.setAttribute('filter', 'url(#rough)'); else h.path.removeAttribute('filter');
         if (along) {
           h.tag.style.display = 'none'; h.armText.style.display = '';
           h.armText.textContent = p.name;
@@ -1037,7 +1162,7 @@
         } else a = h.target;
         angles[name] = a;
         h.g.setAttribute('transform', `rotate(${a.toFixed(2)} ${C} ${C})`);
-        if (S.armNames === 'along') {
+        if (S.armNames === 'along' || S.armNames === 'script') {
           const na = ((a % 360) + 360) % 360, flip = na > 180;
           h.armText.setAttribute('x', C); h.armText.setAttribute('y', (C - h.mid).toFixed(1));
           h.armText.setAttribute('transform', `rotate(${flip ? 90 : -90} ${C} ${(C - h.mid).toFixed(1)})`);
@@ -1132,7 +1257,7 @@
   // never while the settings are open). Works on phones, computers and the frame alike.
   let pageVersion = null;
   async function checkForUpdate() {
-    if (location.protocol === 'file:' || panel.classList.contains('open')) return;
+    if (location.protocol === 'file:' || frameEdit || panel.classList.contains('open')) return;
     try {
       const r = await fetch(location.pathname, { method: 'HEAD', cache: 'no-store' });
       const v = r.headers.get('etag') || r.headers.get('last-modified');
@@ -1166,7 +1291,7 @@
     const before = {}; (prev.people || []).forEach(p => { before[p.name] = p.place; });
     const changed = (state.people || []).filter(p => before[p.name] !== undefined && before[p.name] !== p.place);
     const moved = changed.find(p => placeSound(p.place) !== 'none');
-    if (moved && !demoMode) playSound(placeSound(moved.place));
+    if (moved && !demoMode && !frameEdit) playSound(placeSound(moved.place));
     const shown = changed.filter(p => S.arriveMsg === 'any' || (S.arriveMsg === 'home' && isHome(p.place)));
     if (shown.length) {
       const byPlace = {};                                   // people arriving at the same place share one box
@@ -1254,13 +1379,13 @@
   const themeBox = $('themeChoices');
   Object.entries(THEMES).forEach(([k, T]) => {
     const b = document.createElement('button'); b.dataset.v = k; b.innerHTML = `${T.label}<small>${T.sub}</small>`;
-    b.onclick = () => { S.theme = k; save(S); syncChoices(); dialKey = ''; hands = {}; render(); };
+    b.onclick = () => { S.theme = k; save(S); syncChoices(); syncCustom(); dialKey = ''; hands = {}; render(); };
     themeBox.appendChild(b);
   });
   document.querySelectorAll('.choices[data-key] button').forEach(b => b.onclick = () => {
     const key = b.parentElement.dataset.key; let v = b.dataset.v;
     if (v === 'true') v = true; if (v === 'false') v = false;
-    S[key] = v; save(S); syncChoices(); dialKey = ''; render(); applyLayout(); updateDim(); sample(key);
+    S[key] = v; save(S); syncChoices(); if (key === 'armNames') { hands = {}; syncCustom(); } dialKey = ''; render(); applyLayout(); updateDim(); sample(key);
   });
   function syncChoices() {
     themeBox.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === S.theme));
@@ -1273,8 +1398,66 @@
   $('arriveSecs').onchange = e => { S.arriveSecs = Math.max(5, Number(e.target.value) || 60); save(S); };
   for (const k of ['dimFrom', 'dimTo']) $(k).onchange = e => { S[k] = e.target.value || DEFAULTS[k]; save(S); updateDim(); };
   $('dimLevel').onchange = e => { S.dimLevel = Number(e.target.value) || 35; save(S); if (S.dimOn) sample('dimOn'); else updateDim(); };
-  document.querySelectorAll('[data-f]').forEach(inp => inp.onchange = () => { S[inp.dataset.f] = Number(inp.value); save(S); applyLayout(); });
-  $('frameReset').onclick = () => { Object.assign(S, FRAME_DEFAULTS); save(S); document.querySelectorAll('[data-f]').forEach(i => { i.value = S[i.dataset.f]; }); applyLayout(); };
+  // ---- frame fit, measured in inches. The clock itself works in % of the lit screen. ----
+  // The dial is drawn a little (about 4%) larger than its window so the rim tucks under the wood.
+  const DIAL_OVER = 1.0397, r2 = v => Math.round(v * 100) / 100, r1 = v => Math.round(v * 10) / 10;
+  function frameInches() {
+    const sw = Number(S.fScrW) || FRAME_DEFAULTS.fScrW, sh = Number(S.fScrH) || FRAME_DEFAULTS.fScrH, F = k => Number(S[k]) || FRAME_DEFAULTS[k];
+    const dd = F('fDial') / 100 * sh / DIAL_OVER, nw = F('fNamesW') / 100 * sw, nh = F('fNamesH') / 100 * sh;
+    return { sw, sh, dd, dl: F('fDialX') / 100 * sw - dd / 2, dt: F('fDialY') / 100 * sh - dd / 2, nw, nh, nl: F('fNamesX') / 100 * sw - nw / 2, nt: F('fNamesY') / 100 * sh - nh / 2 };
+  }
+  function showFrameInches() {
+    const m = frameInches();
+    document.querySelectorAll('[data-in]').forEach(i => { if (document.activeElement !== i) i.value = r2(m[i.dataset.in]); });
+    const pct = { sw: '', sh: '', dd: `dial ${r1(S.fDial)}% of height`, dl: `centre at ${r1(S.fDialX)}% across`, dt: `centre at ${r1(S.fDialY)}% down`,
+      nw: `${r1(S.fNamesW)}% of width`, nh: `${r1(S.fNamesH)}% of height`, nl: `centre at ${r1(S.fNamesX)}% across`, nt: `centre at ${r1(S.fNamesY)}% down` };
+    document.querySelectorAll('[data-pct]').forEach(e => { e.textContent = pct[e.dataset.pct]; });
+  }
+  document.querySelectorAll('[data-in]').forEach(inp => inp.onchange = () => {
+    const m = frameInches(), v = Number(inp.value); if (!(v >= 0)) { showFrameInches(); return; }
+    m[inp.dataset.in] = v;
+    Object.assign(S, { fScrW: r2(m.sw), fScrH: r2(m.sh), fDial: r2(m.dd * DIAL_OVER / m.sh * 100), fDialX: r2((m.dl + m.dd / 2) / m.sw * 100), fDialY: r2((m.dt + m.dd / 2) / m.sh * 100),
+      fNamesW: r2(m.nw / m.sw * 100), fNamesH: r2(m.nh / m.sh * 100), fNamesX: r2((m.nl + m.nw / 2) / m.sw * 100), fNamesY: r2((m.nt + m.nh / 2) / m.sh * 100) });
+    save(S); showFrameInches(); applyLayout();
+  });
+  $('frameReset').onclick = () => { Object.assign(S, FRAME_DEFAULTS); save(S); showFrameInches(); applyLayout(); };
+
+  // ---- customizing the chosen face ----
+  const CUST_COLORS = [['page', 'Background'], ['face', 'Dial'], ['rim', 'Rim & centre'], ['band', 'Place ring'], ['band2', 'Place ring, every other'], ['text', 'Place writing']];
+  function setCust(key, val) {
+    const all = Object.assign({}, S.custom || {}), mine = Object.assign({}, all[S.theme] || {});
+    if (val === undefined || val === '') delete mine[key]; else mine[key] = val;
+    if (Object.keys(mine).length) all[S.theme] = mine; else delete all[S.theme];
+    S.custom = all; save(S); dialKey = ''; hands = {}; render(); syncCustom();
+  }
+  const cbox = $('custColors');
+  CUST_COLORS.forEach(([k, label]) => {
+    const row = document.createElement('div'); row.className = 'crow'; row.dataset.c = k;
+    row.innerHTML = `<span>${label}</span><input type="color"><button class="undo" title="Back to the face's own">↺</button>`;
+    row.querySelector('input').oninput = e => setCust(k, e.target.value);
+    row.querySelector('button').onclick = () => setCust(k);
+    cbox.appendChild(row);
+  });
+  const fill = (sel, list) => Object.entries(list).forEach(([v, t]) => { const o = document.createElement('option'); o.value = v; o.textContent = t; sel.appendChild(o); });
+  fill($('cFont'), Object.fromEntries(Object.entries(FONTS).map(([k, f]) => [k, f.label])));
+  fill($('cHand'), HANDS); fill($('cDeco'), DECOS);
+  $('cFont').onchange = e => setCust('font', e.target.value);
+  $('cHand').onchange = e => setCust('hand', e.target.value);
+  $('cDeco').onchange = e => setCust('deco', e.target.value);
+  document.querySelectorAll('[data-undo]').forEach(b => b.onclick = () => setCust(b.dataset.undo));
+  $('custReset').onclick = () => { const all = Object.assign({}, S.custom || {}); delete all[S.theme]; S.custom = all; S.faceImage = ''; $('faceImage').value = ''; save(S); dialKey = ''; hands = {}; render(); syncCustom(); };
+  function syncCustom() {
+    const T = theme(), c = custOf();
+    const now = { page: mainHex(T.page), face: T.face[1], rim: T.rim[1], band: T.segments ? T.segments.fills[0] : T.face[1], band2: T.segments ? T.segments.fills[1] : T.face[1], text: T.text };
+    cbox.querySelectorAll('.crow').forEach(row => {
+      const k = row.dataset.c, v = now[k]; row.classList.toggle('own', !!c[k]);
+      row.querySelector('input').value = isHex(v) ? toHex(...toRgb(v)) : '#888888';
+    });
+    const fontNow = Object.keys(FONTS).find(k => FONTS[k].props.font === T.font) || Object.keys(FONTS)[0];
+    $('cFont').value = fontNow; $('cHand').value = HANDS[T.hand] ? T.hand : 'ornate'; $('cDeco').value = T.decorBack || 'none';
+    ['font', 'hand', 'deco'].forEach(k => $('c' + k[0].toUpperCase() + k.slice(1)).closest('.crow').classList.toggle('own', !!c[k]));
+    $('handHint').style.display = S.armNames === 'tag' ? 'none' : '';
+  }
   $('quietFrom').onchange = e => { S.quietFrom = e.target.value || '22:00'; save(S); };
   $('quietTo').onchange = e => { S.quietTo = e.target.value || '07:00'; save(S); };
   document.querySelectorAll('.choices[data-key="soundVol"] button').forEach(b => b.addEventListener('click', () => { const k = placeSound('Home'); playSound(k === 'none' ? 'doorbell' : k, true); }));
@@ -1335,7 +1518,7 @@
     $('quietFrom').value = S.quietFrom || '22:00'; $('quietTo').value = S.quietTo || '07:00';
     $('dimFrom').value = S.dimFrom || '22:00'; $('dimTo').value = S.dimTo || '07:00'; $('dimLevel').value = S.dimLevel || 35;
     $('arriveSecs').value = S.arriveSecs || 60; chimeSel.value = S.chime || 'none';
-    document.querySelectorAll('[data-f]').forEach(i => { i.value = S[i.dataset.f] !== undefined ? S[i.dataset.f] : FRAME_DEFAULTS[i.dataset.f]; });
+    showFrameInches(); syncCustom();
     syncChoices(); renderLists(); msg.textContent = '';
     if (tab) showTab(tab);
     panel.classList.add('open');
@@ -1354,8 +1537,7 @@
   $('demo').onclick = () => { panel.classList.remove('open'); startDemo(); };
   $('copyCode').onclick = async () => {
     const { pass, ...rest } = S;
-    if (frameEdit) rest._frame = 1;   // tells the frame to take the Frame-tab settings from this code too
-    const code = btoa(unescape(encodeURIComponent(JSON.stringify(rest))));
+    const code = frameEdit ? frameCode() : btoa(unescape(encodeURIComponent(JSON.stringify(rest))));
     $('code').value = code; $('code').select();
     try { await navigator.clipboard.writeText(code); msg.textContent = 'Code copied. Paste it on the other device, then add the password.'; }
     catch (e) { msg.textContent = 'Code shown above. Copy it, paste it on the other device, then add the password.'; }
@@ -1367,6 +1549,46 @@
       S = migrate(Object.assign({}, S, data)); save(S); openPanel('conn'); dialKey = ''; render();
       msg.textContent = 'Applied. Enter the password, then Save & connect.';
     } catch (e) { msg.textContent = "That code didn't work. Copy it again and paste the whole thing."; }
+  };
+
+  // ---------------- changing the frame's settings from a phone or computer ----------------
+  // The frame's settings page (http://<frame>:8080) opens this page with #frameedit and, once this page
+  // says it is ready, hands over the frame's current settings and its read-only login. This page then
+  // shows the family live, keeps everything in memory only, and "Send to the frame" hands the new
+  // settings (never the password) back to that same frame page, which saves them on the frame.
+  let frameWin = null, frameOrigin = '';
+  function startFrameEdit() {
+    const opener = window.opener;
+    if (!opener) { openPanel('look'); msg.textContent = "Open this from the frame's settings page to change the frame."; return; }
+    let tries = 0;
+    const hello = setInterval(() => { if (frameWin || ++tries > 120) { clearInterval(hello); if (!frameWin) msg.textContent = "The frame's page didn't answer. Close this tab and try again."; return; }
+      try { opener.postMessage({ type: 'family-clock-ready' }, '*'); } catch (e) {} }, 500);
+    addEventListener('message', e => {
+      const d = e.data || {};
+      if (e.source !== opener) return;
+      if (d.type === 'family-clock-setup' && !frameWin) {
+        let data = {}; try { data = JSON.parse(decodeURIComponent(escape(atob(String(d.setup || '').trim())))); } catch (err) {}
+        delete data.pass;
+        frameWin = e.source; frameOrigin = e.origin;
+        mem = migrate(Object.assign({}, DEFAULTS, data, { pass: String(d.pass || '') })); S = load();
+        dialKey = ''; hands = {}; render(); updateDim(); applyLayout();
+        if (hasConnection()) connect(); else { wantDemo = true; startDemo(); }
+        openPanel('look');
+      }
+      if (d.type === 'family-clock-saved' && e.source === frameWin) msg.textContent = d.ok ? 'Sent. The frame restarts with the new settings in about 30 seconds.' : (d.text || 'The frame did not take the settings.');
+    });
+    openPanel('look');
+    msg.textContent = "Getting the frame's settings…";
+  }
+  function frameCode() {
+    const { pass, host, port, topic, user, ...rest } = S;   // the frame keeps its own connection
+    rest._frame = 1;
+    return btoa(unescape(encodeURIComponent(JSON.stringify(rest))));
+  }
+  $('sendFrame').onclick = () => {
+    if (!frameWin || frameWin.closed) { showTab('conn'); msg.textContent = "The frame's page was closed. Tap Copy this device's code and paste it on the frame's page instead."; return; }
+    frameWin.postMessage({ type: 'family-clock-code', code: frameCode() }, frameOrigin);
+    msg.textContent = 'Sending to the frame…';
   };
 
   // ---------------- keep the screen awake ----------------
@@ -1417,18 +1639,18 @@
   // keyboard and gets its settings back after every power cut. The address is cleaned right away.
   let wantDemo = false;
   (function fromAddress() {
-    if (!/[#&](setup|demo|lite|frameedit)=/.test(location.hash)) return;
+    if (!/[#&](setup|demo|lite|frameedit)(=|&|$)/.test(location.hash)) return;
     const kv = {};
-    location.hash.slice(1).split('&').forEach(p => { const i = p.indexOf('='); if (i > 0) { try { kv[p.slice(0, i)] = decodeURIComponent(p.slice(i + 1)); } catch (e) {} } });
+    location.hash.slice(1).split('&').forEach(p => { const i = p.indexOf('='); if (i < 0) kv[p] = '1'; else if (i > 0) { try { kv[p.slice(0, i)] = decodeURIComponent(p.slice(i + 1)); } catch (e) {} } });
     if (kv.setup) try {
       const data = JSON.parse(decodeURIComponent(escape(atob(kv.setup.trim()))));
       delete data.pass;
       S = migrate(Object.assign({}, DEFAULTS, { pass: S.pass }, data, kv.pass ? { pass: kv.pass } : {}));
       save(S); dialKey = ''; hands = {};
     } catch (e) {}
-    if (kv.frameedit) {              // opened from the frame's settings page with the frame's current look
-      try { const data = JSON.parse(decodeURIComponent(escape(atob(kv.frameedit.trim())))); delete data.pass; frameEdit = true; S = migrate(Object.assign({}, DEFAULTS, data)); mem = S; } catch (e) {}
-      if (frameEdit) { document.documentElement.classList.add('frame-edit'); wantDemo = true; demoCount = 6; }
+    if (kv.frameedit) {              // opened by the frame's settings page, which then hands over the frame's settings
+      frameEdit = true; mem = Object.assign({}, DEFAULTS); S = load();
+      document.documentElement.classList.add('frame-edit');
     }
     if (kv.lite === '1') { S.lite = true; save(S); }
     if (Number(kv.demo) >= 1) { wantDemo = true; if (Number(kv.demo) > 1) demoCount = Number(kv.demo); }   // #demo=10 shows 10 sample people
@@ -1439,8 +1661,8 @@
   // ---------------- start ----------------
   render();
   updateDim(); applyLayout();
-  if (wantDemo) startDemo(); else if (hasConnection()) connect(); else openPanel('conn');
-  if (frameEdit) setTimeout(() => openPanel('look'), 300);
+  if (frameEdit) startFrameEdit();
+  else if (wantDemo) startDemo(); else if (hasConnection()) connect(); else openPanel('conn');
   if (document.fonts) document.fonts.ready.then(() => { dialKey = ''; render(); });
 })();
 </script>
