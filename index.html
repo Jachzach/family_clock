@@ -295,8 +295,8 @@
         <label>Screen direction</label>
         <div class="choices three" data-key="rotate">
           <button data-v="none">Normal</button>
-          <button data-v="cw">Turned right<small>monitor rotated clockwise</small></button>
-          <button data-v="ccw">Turned left<small>rotated counter-clockwise</small></button>
+          <button data-v="cw">Turned right<small>clock on top</small></button>
+          <button data-v="ccw">Turned left<small>names on top</small></button>
         </div>
         <label>Graphics</label>
         <div class="choices" data-key="lite">
@@ -840,7 +840,7 @@
       if (S.legendPos === 'off' || !legend.children.length) return;
       const d = box.getBoundingClientRect(), port = html.classList.contains('port');
       const dw = turned ? d.height : d.width;   // dial size in page units
-      fitLegend(port ? W * .98 : Math.max(W - dw - W * .05, W * .22), port ? Math.max(H - dw - H * .03, H * .2) : H * .96, 34);
+      fitLegend(port ? legend.clientWidth : Math.max(W - dw - W * .05, W * .22), port ? Math.max(H - dw - H * .03, H * .2) : H * .96, 34);
       return;
     }
     // Frame positions are given for the screen held wide; turn them to match the screen direction.
