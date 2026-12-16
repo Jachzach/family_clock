@@ -65,11 +65,13 @@
     .panel { justify-content: flex-end; background: transparent; pointer-events: none; }
     .panel .card { pointer-events: auto; margin-right: 16px; width: min(460px, 40vw); max-height: 96vh; }
     html.editing .wrap { width: calc(100% - min(460px, 40vw) - 16px); }
+    html.editing #previewStage { right: calc(min(460px, 40vw) + 16px); }
   }
   @media (max-width: 899px) {
     .panel { align-items: flex-end; background: rgba(10,8,6,.2); }
     .panel .card { width: 100%; max-height: 60vh; border-radius: 14px 14px 0 0; }
     html.editing .wrap { height: 40vh; }
+    html.editing #previewStage { bottom: 60vh; }
     html.editing .dialbox { max-height: 38vh; width: min(38vh, 100%); }
     html.editing:not(.framefit) .legend { display: none; }
   }
@@ -115,6 +117,13 @@
   html.frame-edit .edit-banner { display: block; }
   html.frame-edit #saveConnect, html.frame-edit #demo, html.frame-edit #connFields { display: none; }
   #sendFrame, .frame-only { display: none; }
+  /* Changing the frame from a phone or computer: show the frame's own screen (1920 x 1080), scaled down and turned the way the frame hangs */
+  #previewStage { display: none; position: fixed; inset: 0; overflow: hidden; z-index: 1; background: var(--page, #1d1611); }
+  html.frame-edit #previewStage { display: block; }
+  html.frame-edit .wrap, html.frame-edit .status { visibility: hidden; }
+  #previewStage iframe { position: absolute; left: 50%; top: 50%; width: 1920px; height: 1080px; border: 0; pointer-events: none; transform-origin: 50% 50%; background: #000; box-shadow: 0 0 0 10px #0c0c0c, 0 12px 40px rgba(0,0,0,.6); }
+  .pv-label { position: absolute; left: 10px; top: 8px; font: 12px system-ui, sans-serif; color: rgba(255,255,255,.55); z-index: 1; }
+  html.preview .gear, html.preview .panel { display: none !important; }
   html.frame-edit #sendFrame { display: block; } html.frame-edit .frame-only { display: block; }
   h3.sect { font-size: 15px; margin: 22px 0 2px; padding-top: 12px; border-top: 1px solid #e3d8c3; }
   .tab > h3.sect:first-child { border-top: 0; padding-top: 0; margin-top: 4px; }
@@ -137,6 +146,7 @@
 </div>
 <div id="dim"></div>
 <div class="status" id="status">Not connected</div>
+<div id="previewStage"><span class="pv-label">The frame's screen</span><iframe id="previewFrame" title="Preview of the frame's screen" tabindex="-1"></iframe></div>
 <button class="gear" id="gear" title="Settings">⚙</button>
 
 <div class="panel" id="panel">
@@ -696,6 +706,7 @@
   const DEFAULTS = { host: '', port: '8084', topic: 'clock/state', user: 'clock', pass: '', title: '', theme: 'enchanted', labels: 'curved', armNames: 'tag', depth: 'flat', showTime: false, legendPos: '', showArms: true, faceImage: '', order: null, peopleOrder: null, colors: {}, sound: 'home', soundType: 'doorbell', soundVol: 'medium', quietNight: true, rotate: 'none', lite: false, soundOn: true, placeSounds: {}, quietOn: true, quietFrom: '22:00', quietTo: '07:00', nameAnim: 'instant', arriveMsg: 'off', arriveWords: 'plain', arriveSecs: 60, dimOn: false, dimFrom: '22:00', dimTo: '07:00', dimLevel: 35, chime: 'none', chimeCount: false, layout: 'auto', fGuide: false, custom: {}, fScrW: 13.49, fScrH: 7.63, fDial: 100.87, fDialX: 67.79, fDialY: 50, fNamesX: 17.19, fNamesY: 50, fNamesW: 31.51, fNamesH: 55.72 };
   let mem = null;
   let frameEdit = false;   // editing the wooden frame from its settings page: nothing is saved on this device
+  const previewMode = location.hash === '#preview' && window.parent !== window;   // the frame's screen, drawn inside the editing page
   const FRAME_DEFAULTS = { fScrW: 13.49, fScrH: 7.63, fDial: 100.87, fDialX: 67.79, fDialY: 50, fNamesX: 17.19, fNamesY: 50, fNamesW: 31.51, fNamesH: 55.72 };   // from the frame design: names window on the left, 7.4" dial window on the right (away from the power cables)
   function migrate(s) {   // settings saved by older versions of this page
     if (s.theme === 'ink') s.theme = 'classic';   // Ink & Paper was retired
@@ -703,8 +714,8 @@
     if (s.quietNight === false) { s.quietOn = false; delete s.quietNight; }
     return s;
   }
-  function load() { if (frameEdit) return migrate(Object.assign({}, DEFAULTS, mem || {})); let s = null; try { s = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) {} return migrate(Object.assign({}, DEFAULTS, s || mem || {})); }
-  function save(s) { mem = s; if (frameEdit) return; try { localStorage.setItem(KEY, JSON.stringify(s)); } catch (e) {} }
+  function load() { if (frameEdit || previewMode) return migrate(Object.assign({}, DEFAULTS, mem || {})); let s = null; try { s = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) {} return migrate(Object.assign({}, DEFAULTS, s || mem || {})); }
+  function save(s) { mem = s; if (previewMode) return; if (frameEdit) { schedulePreview(); return; } try { localStorage.setItem(KEY, JSON.stringify(s)); } catch (e) {} }
   let S = load();
   if (!THEMES[S.theme]) S.theme = 'enchanted';
   const hasConnection = () => !!S.host;
@@ -1247,6 +1258,7 @@
   }
   // A quick sample of what a setting does, shown on the clock beside the settings.
   function sample(key) {
+    if (frameEdit && previewReady) { $('previewFrame').contentWindow.postMessage({ type: 'fc-sample', key }, location.origin); return; }
     if (key === 'nameAnim') document.querySelectorAll('.who span').forEach(s => placeEffect(s, s.textContent));
     if (key === 'arriveMsg' && S.arriveMsg !== 'off') {
       const p = (lastState && lastState.people && lastState.people[0]) || { name: 'John' };
@@ -1261,7 +1273,7 @@
   // never while the settings are open). Works on phones, computers and the frame alike.
   let pageVersion = null;
   async function checkForUpdate() {
-    if (location.protocol === 'file:' || frameEdit || panel.classList.contains('open')) return;
+    if (location.protocol === 'file:' || frameEdit || previewMode || panel.classList.contains('open')) return;
     try {
       const r = await fetch(location.pathname, { method: 'HEAD', cache: 'no-store' });
       const v = r.headers.get('etag') || r.headers.get('last-modified');
@@ -1276,7 +1288,7 @@
     updateDim();
     const d = new Date(); if (d.getMinutes() !== 0 || d.getHours() === lastChime) return;
     lastChime = d.getHours();
-    if (!S.chime || S.chime === 'none' || !S.soundOn || inQuiet()) return;
+    if (previewMode || !S.chime || S.chime === 'none' || !S.soundOn || inQuiet()) return;
     const n = S.chimeCount ? (d.getHours() % 12 || 12) : 1;
     for (let i = 0; i < n; i++) setTimeout(() => playSound(S.chime, true), i * 1500);
   }
@@ -1295,7 +1307,7 @@
     const before = {}; (prev.people || []).forEach(p => { before[p.name] = p.place; });
     const changed = (state.people || []).filter(p => before[p.name] !== undefined && before[p.name] !== p.place);
     const moved = changed.find(p => placeSound(p.place) !== 'none');
-    if (moved && !demoMode && !frameEdit) playSound(placeSound(moved.place));
+    if (moved && !demoMode && !frameEdit && !previewMode) playSound(placeSound(moved.place));
     const shown = changed.filter(p => S.arriveMsg === 'any' || (S.arriveMsg === 'home' && isHome(p.place)));
     if (shown.length) {
       const byPlace = {};                                   // people arriving at the same place share one box
@@ -1534,7 +1546,7 @@
   $('gear').onclick = () => openPanel();
   panel.addEventListener('click', e => { if (e.target === panel) panel.classList.remove('open'); });
   $('closePanel').onclick = () => panel.classList.remove('open');
-  new MutationObserver(() => { document.documentElement.classList.toggle('editing', panel.classList.contains('open')); applyLayout(); })
+  new MutationObserver(() => { document.documentElement.classList.toggle('editing', panel.classList.contains('open')); applyLayout(); if (frameEdit) fitPreview(); })
     .observe(panel, { attributes: true, attributeFilter: ['class'] });
   $('saveConnect').onclick = () => {
     for (const k of ['host', 'port', 'topic', 'user', 'pass']) S[k] = $(k).value.trim();
@@ -1582,12 +1594,50 @@
         dialKey = ''; hands = {}; render(); updateDim(); applyLayout();
         if (hasConnection()) connect(); else { wantDemo = true; startDemo(); }
         openPanel('look');
+        startPreview();
       }
       if (d.type === 'family-clock-saving' && e.source === frameWin) msg.textContent = 'The frame got the settings and is saving them…';
       if (d.type === 'family-clock-saved' && e.source === frameWin) { clearTimeout(sendTimer); msg.textContent = d.ok ? 'Saved. The frame restarts with the new settings in about 30 seconds.' : (d.text || 'The frame did not take the settings.'); }
     });
     openPanel('look');
     msg.textContent = "Getting the frame's settings…";
+  }
+  // ---- the frame's screen, drawn in an iframe the size of the frame's monitor ----
+  var previewReady = false, previewTimer = null;   // var: save() can run before this line during start-up
+  function startPreview() {
+    const f = $('previewFrame');
+    f.onload = () => { previewReady = true; postPreview(); };
+    f.src = location.pathname + location.search + '#preview';
+    addEventListener('resize', fitPreview);
+  }
+  function schedulePreview() { clearTimeout(previewTimer); previewTimer = setTimeout(postPreview, 80); }
+  function postPreview() {
+    if (!previewReady) return;
+    $('previewFrame').contentWindow.postMessage({ type: 'fc-preview', s: S }, location.origin);
+    fitPreview();
+  }
+  function fitPreview() {
+    const st = $('previewStage'), f = $('previewFrame'), r = st.getBoundingClientRect();
+    const turned = S.rotate === 'cw' || S.rotate === 'ccw', vw = turned ? 1080 : 1920, vh = turned ? 1920 : 1080;
+    const s = Math.min((r.width - 40) / vw, (r.height - 40) / vh);
+    const deg = S.rotate === 'cw' ? 90 : S.rotate === 'ccw' ? -90 : 0;   // the monitor is turned this way on the wall
+    f.style.transform = `translate(-50%, -50%) rotate(${deg}deg) scale(${Math.max(s, 0.05)})`;
+  }
+  function startPreviewMode() {
+    document.documentElement.classList.add('preview');
+    let started = false;
+    addEventListener('message', e => {
+      if (e.origin !== location.origin || e.source !== window.parent) return;
+      const d = e.data || {};
+      if (d.type === 'fc-preview') {
+        const was = JSON.stringify([S.host, S.port, S.topic, S.user, S.pass]);
+        mem = migrate(Object.assign({}, DEFAULTS, d.s)); S = load();
+        dialKey = ''; hands = {}; render(); updateDim(); applyRotation(); applyLayout();
+        const now = JSON.stringify([S.host, S.port, S.topic, S.user, S.pass]);
+        if (!started || now !== was) { started = true; if (hasConnection()) connect(); else { wantDemo = true; startDemo(); } }
+      }
+      if (d.type === 'fc-sample') sample(d.key);
+    });
   }
   function frameCode() {
     const { pass, host, port, topic, user, ...rest } = S;   // the frame keeps its own connection
@@ -1687,7 +1737,8 @@
   // ---------------- start ----------------
   render();
   updateDim(); applyLayout();
-  if (frameEdit) startFrameEdit();
+  if (previewMode) startPreviewMode();
+  else if (frameEdit) startFrameEdit();
   else if (wantDemo) startDemo(); else if (hasConnection()) connect(); else openPanel('conn');
   if (document.fonts) document.fonts.ready.then(() => { dialKey = ''; render(); });
 })();
