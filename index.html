@@ -295,8 +295,8 @@
         <label>Screen direction</label>
         <div class="choices three" data-key="rotate">
           <button data-v="none">Normal</button>
-          <button data-v="cw">Turned right<small>clock on top</small></button>
-          <button data-v="ccw">Turned left<small>names on top</small></button>
+          <button data-v="cw">Turned right<small id="dirCw">clock on top</small></button>
+          <button data-v="ccw">Turned left<small id="dirCcw">names on top</small></button>
         </div>
         <label>Graphics</label>
         <div class="choices" data-key="lite">
@@ -693,10 +693,10 @@
   // ---------------- settings (this device only) ----------------
   const KEY = 'family-clock-settings';
   try { if (!localStorage.getItem(KEY) && localStorage.getItem('weasley-clock-settings')) localStorage.setItem(KEY, localStorage.getItem('weasley-clock-settings')); } catch (e) {}
-  const DEFAULTS = { host: '', port: '8084', topic: 'clock/state', user: 'clock', pass: '', title: '', theme: 'enchanted', labels: 'curved', armNames: 'tag', depth: 'flat', showTime: false, legendPos: '', showArms: true, faceImage: '', order: null, peopleOrder: null, colors: {}, sound: 'home', soundType: 'doorbell', soundVol: 'medium', quietNight: true, rotate: 'none', lite: false, soundOn: true, placeSounds: {}, quietOn: true, quietFrom: '22:00', quietTo: '07:00', nameAnim: 'instant', arriveMsg: 'off', arriveWords: 'plain', arriveSecs: 60, dimOn: false, dimFrom: '22:00', dimTo: '07:00', dimLevel: 35, chime: 'none', chimeCount: false, layout: 'auto', fGuide: false, custom: {}, fScrW: 13.51, fScrH: 7.62, fDial: 101, fDialX: 32.23, fDialY: 50, fNamesX: 82.76, fNamesY: 50, fNamesW: 31.46, fNamesH: 55.8 };
+  const DEFAULTS = { host: '', port: '8084', topic: 'clock/state', user: 'clock', pass: '', title: '', theme: 'enchanted', labels: 'curved', armNames: 'tag', depth: 'flat', showTime: false, legendPos: '', showArms: true, faceImage: '', order: null, peopleOrder: null, colors: {}, sound: 'home', soundType: 'doorbell', soundVol: 'medium', quietNight: true, rotate: 'none', lite: false, soundOn: true, placeSounds: {}, quietOn: true, quietFrom: '22:00', quietTo: '07:00', nameAnim: 'instant', arriveMsg: 'off', arriveWords: 'plain', arriveSecs: 60, dimOn: false, dimFrom: '22:00', dimTo: '07:00', dimLevel: 35, chime: 'none', chimeCount: false, layout: 'auto', fGuide: false, custom: {}, fScrW: 13.49, fScrH: 7.63, fDial: 100.87, fDialX: 67.79, fDialY: 50, fNamesX: 17.19, fNamesY: 50, fNamesW: 31.51, fNamesH: 55.72 };
   let mem = null;
   let frameEdit = false;   // editing the wooden frame from its settings page: nothing is saved on this device
-  const FRAME_DEFAULTS = { fScrW: 13.51, fScrH: 7.62, fDial: 101, fDialX: 32.23, fDialY: 50, fNamesX: 82.76, fNamesY: 50, fNamesW: 31.46, fNamesH: 55.8 };   // from the frame design: 7.4" dial window 0.65" in from the left of the screen, 4.25" x 4.25" names window
+  const FRAME_DEFAULTS = { fScrW: 13.49, fScrH: 7.63, fDial: 100.87, fDialX: 67.79, fDialY: 50, fNamesX: 17.19, fNamesY: 50, fNamesW: 31.51, fNamesH: 55.72 };   // from the frame design: names window on the left, 7.4" dial window on the right (away from the power cables)
   function migrate(s) {   // settings saved by older versions of this page
     if (s.theme === 'ink') s.theme = 'classic';   // Ink & Paper was retired
     if (s.sound === 'off') { s.soundOn = false; s.sound = 'home'; }
@@ -846,10 +846,10 @@
     // Frame positions are given for the screen held wide; turn them to match the screen direction.
     const LW = turned ? H : W, LH = turned ? W : H, P = (v, d) => (Number(S[v]) || FRAME_DEFAULTS[v] || d) / 100;
     const map = (fx, fy) => shownRotate() === 'cw' ? [1 - fy, fx] : shownRotate() === 'ccw' ? [fy, 1 - fx] : [fx, fy];
-    const ds = P('fDial', 100) * LH, [dx, dy] = map(P('fDialX', 32.2), P('fDialY', 50));
+    const ds = P('fDial', 100.87) * LH, [dx, dy] = map(P('fDialX', 67.79), P('fDialY', 50));
     Object.assign(box.style, { width: ds + 'px', height: ds + 'px', left: (dx * W - ds / 2) + 'px', top: (dy * H - ds / 2) + 'px' });
-    let nw = P('fNamesW', 31.5) * LW, nh = P('fNamesH', 55.8) * LH; if (turned) [nw, nh] = [nh, nw];
-    const [nx, ny] = map(P('fNamesX', 82.8), P('fNamesY', 50));
+    let nw = P('fNamesW', 31.51) * LW, nh = P('fNamesH', 55.72) * LH; if (turned) [nw, nh] = [nh, nw];
+    const [nx, ny] = map(P('fNamesX', 17.19), P('fNamesY', 50));
     Object.assign(legend.style, { width: nw + 'px', height: nh + 'px', left: (nx * W - nw / 2) + 'px', top: (ny * H - nh / 2) + 'px' });
     fitLegend(nw, nh, 60);
   }
@@ -1394,6 +1394,10 @@
   function syncChoices() {
     themeBox.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === S.theme));
     document.querySelectorAll('.choices[data-key]').forEach(box => box.querySelectorAll('button').forEach(b => b.classList.toggle('on', String(S[box.dataset.key]) === b.dataset.v)));
+    // Which part ends up on top depends on which side the clock is on: turning the screen right puts its left side on top.
+    const clockLeft = S.layout === 'frame' ? (Number(S.fDialX) || 0) < (Number(S.fNamesX) || 0) : S.legendPos !== 'left';
+    $('dirCw').textContent = clockLeft ? 'clock on top' : 'names on top';
+    $('dirCcw').textContent = clockLeft ? 'names on top' : 'clock on top';
   }
   const chimeSel = $('chime');
   [['none', 'None'], ...Object.entries(SOUNDS).map(([k, s]) => [k, s.label])].forEach(([v, t]) => { const o = document.createElement('option'); o.value = v; o.textContent = t; chimeSel.appendChild(o); });
@@ -1422,9 +1426,9 @@
     m[inp.dataset.in] = v;
     Object.assign(S, { fScrW: r2(m.sw), fScrH: r2(m.sh), fDial: r2(m.dd * DIAL_OVER / m.sh * 100), fDialX: r2((m.dl + m.dd / 2) / m.sw * 100), fDialY: r2((m.dt + m.dd / 2) / m.sh * 100),
       fNamesW: r2(m.nw / m.sw * 100), fNamesH: r2(m.nh / m.sh * 100), fNamesX: r2((m.nl + m.nw / 2) / m.sw * 100), fNamesY: r2((m.nt + m.nh / 2) / m.sh * 100) });
-    save(S); showFrameInches(); applyLayout();
+    save(S); showFrameInches(); applyLayout(); syncChoices();
   });
-  $('frameReset').onclick = () => { Object.assign(S, FRAME_DEFAULTS); save(S); showFrameInches(); applyLayout(); };
+  $('frameReset').onclick = () => { Object.assign(S, FRAME_DEFAULTS); save(S); showFrameInches(); applyLayout(); syncChoices(); };
 
   // ---- customizing the chosen face ----
   const CUST_COLORS = [['page', 'Background'], ['face', 'Dial'], ['rim', 'Rim & centre'], ['band', 'Place ring'], ['band2', 'Place ring, every other'], ['text', 'Place writing']];
