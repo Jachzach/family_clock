@@ -120,11 +120,28 @@
   /* Changing the frame from a phone or computer: show the frame's own screen (1920 x 1080), scaled down and turned the way the frame hangs */
   #previewStage { display: none; position: fixed; inset: 0; overflow: hidden; z-index: 1; background: var(--page, #1d1611); }
   html.frame-edit #previewStage { display: block; }
+  html.frame-edit .gear { z-index: 3; }
   html.frame-edit .wrap, html.frame-edit .status { visibility: hidden; }
-  #previewStage iframe { position: absolute; left: 50%; top: 50%; width: 1920px; height: 1080px; border: 0; pointer-events: none; transform-origin: 50% 50%; background: #000; box-shadow: 0 0 0 10px #0c0c0c, 0 12px 40px rgba(0,0,0,.6); }
+  #previewStage iframe { position: absolute; left: 50%; top: 50%; width: 1920px; height: 1080px; border: 0; pointer-events: none; cursor: pointer; transform-origin: 50% 50%; background: #000; box-shadow: 0 0 0 10px #0c0c0c, 0 12px 40px rgba(0,0,0,.6); }
   .pv-label { position: absolute; left: 10px; top: 8px; font: 12px system-ui, sans-serif; color: rgba(255,255,255,.55); z-index: 1; }
   html.preview .gear, html.preview .panel { display: none !important; }
+  html.pick-on #previewStage iframe { pointer-events: auto; }
   html.frame-edit #sendFrame { display: block; } html.frame-edit .frame-only { display: block; }
+  .helpers-btn { position: absolute; top: 14px; right: 58px; height: 32px; padding: 0 12px; border: 1px solid #d9cbb0; border-radius: 16px; background: #faf6ec; font: 13px system-ui, sans-serif; color: #5e4416; cursor: pointer; }
+  .helpers-btn[aria-expanded="true"] { background: #5e4416; color: #fbf3df; }
+  .helpers-pop { position: absolute; right: 14px; top: 52px; z-index: 3; width: min(330px, 86vw); background: #fff; border: 1px solid #d9cbb0; border-radius: 10px; padding: 10px 12px; box-shadow: 0 8px 24px rgba(0,0,0,.2); font-size: 14px; }
+  .helpers-pop span { color: #8a7a62; font-size: 12px; }
+  .helpers-pop label { display: flex; gap: 8px; align-items: flex-start; margin-top: 8px; cursor: pointer; }
+  .helpers-pop input { margin-top: 3px; }
+  /* flash, spotlight and help box */
+  .fx { position: fixed; pointer-events: none; z-index: 4; border: 4px solid #ffb347; box-shadow: 0 0 18px 4px rgba(255,179,71,.7); opacity: 0; transition: opacity .25s; }
+  .fx.round { border-radius: 50%; }
+  .fx.on { opacity: 1; }
+  .fx.spot { box-shadow: 0 0 0 200vmax rgba(0,0,0,.6), 0 0 18px 4px rgba(255,179,71,.7); }
+  html.editing:not(.frame-edit) svg#clockTop, html.editing:not(.frame-edit) .legend { cursor: pointer; }
+  .tip { position: fixed; z-index: 9; max-width: 300px; background: #2b2116; color: #fbf3df; font: 13px/1.4 system-ui, sans-serif; padding: 8px 10px; border-radius: 8px; box-shadow: 0 6px 18px rgba(0,0,0,.35); pointer-events: none; }
+  .pulse { animation: pulse 1.6s ease-out; border-radius: 8px; }
+  @keyframes pulse { 0%, 30% { background: #ffe2b0; box-shadow: 0 0 0 6px #ffe2b0; } 100% { background: transparent; box-shadow: 0 0 0 6px transparent; } }
   h3.sect { font-size: 15px; margin: 22px 0 2px; padding-top: 12px; border-top: 1px solid #e3d8c3; }
   .tab > h3.sect:first-child { border-top: 0; padding-top: 0; margin-top: 4px; }
   .cust { display: grid; gap: 6px; margin-top: 8px; }
@@ -135,6 +152,9 @@
   .undo { border: 1px solid #d9cbb0; background: #faf6ec; border-radius: 6px; cursor: pointer; width: 30px; height: 30px; }
   .crow:not(.own) .undo { visibility: hidden; }
   .hint { font-size: 12px; color: #7a6a55; margin: 6px 0 0; }
+  #legendNote { display: none; }
+  html.framefit #legendNote { display: block; }
+  html.framefit [data-key="legendPos"] { opacity: .45; pointer-events: none; }
   .num-grid.inch label { position: relative; }
   .num-grid.inch em { display: block; font-style: normal; font-size: 11px; color: #8a7a62; font-weight: 400; }
 </style>
@@ -152,7 +172,13 @@
 <div class="panel" id="panel">
   <div class="card">
     <header>
-      <h2>Clock settings</h2><button class="x" id="closePanel" aria-label="Close settings">×</button>
+      <h2>Clock settings</h2><button class="helpers-btn" id="helpersBtn" aria-expanded="false" aria-controls="helpersPop">Helpers</button><button class="x" id="closePanel" aria-label="Close settings">×</button>
+      <div class="helpers-pop" id="helpersPop" hidden>
+        <b>Editing helpers</b> <span>(this device only)</span>
+        <label><input type="checkbox" data-h="flash"> Flash the part of the clock that a change affects</label>
+        <label><input type="checkbox" data-h="pick"> Tap the clock to highlight a part and jump to its settings</label>
+        <label><input type="checkbox" data-h="tips"> Show a longer explanation when the mouse rests on a setting</label>
+      </div>
 
       <div class="tabs" id="tabs">
         <button data-tab="look" class="on">Style</button>
@@ -209,6 +235,7 @@
           <button data-v="false">Hide them<small>for physical arms in front of the screen</small></button>
         </div>
         <label>Side list of people</label>
+        <p class="hint frame-only-note" id="legendNote">In Maximize view the clock and names sit in the frame's windows: choose which window the clock is in under Screen → Fit to the wooden frame.</p>
         <div class="choices three" data-key="legendPos">
           <button data-v="right">Right</button>
           <button data-v="left">Left</button>
@@ -282,6 +309,11 @@
           <button data-v="frame">Maximize view<small>dial and names sized to the frame's windows</small></button>
         </div>
         <div id="frameBox">
+          <label>Which window the clock is in (seen from the front, frame held wide)</label>
+          <div class="choices" id="clockSide">
+            <button data-v="left">Left window<small>names on the right</small></button>
+            <button data-v="right">Right window<small>names on the left</small></button>
+          </div>
           <p style="margin:6px 0 0">Measure in inches with the screen held wide. "From left" and "from top" are from the edge of the lit screen to the edge of the window. The % is what the clock uses.</p>
           <div class="num-grid inch">
             <label>Lit screen width<input type="number" step="0.01" data-in="sw"><em data-pct="sw"></em></label>
@@ -1395,13 +1427,13 @@
   const themeBox = $('themeChoices');
   Object.entries(THEMES).forEach(([k, T]) => {
     const b = document.createElement('button'); b.dataset.v = k; b.innerHTML = `${T.label}<small>${T.sub}</small>`;
-    b.onclick = () => { S.theme = k; save(S); syncChoices(); syncCustom(); dialKey = ''; hands = {}; render(); };
+    b.onclick = () => { S.theme = k; save(S); syncChoices(); syncCustom(); dialKey = ''; hands = {}; render(); fx('theme'); };
     themeBox.appendChild(b);
   });
   document.querySelectorAll('.choices[data-key] button').forEach(b => b.onclick = () => {
     const key = b.parentElement.dataset.key; let v = b.dataset.v;
     if (v === 'true') v = true; if (v === 'false') v = false;
-    S[key] = v; save(S); syncChoices(); if (key === 'armNames') { hands = {}; syncCustom(); } dialKey = ''; render(); applyLayout(); updateDim(); sample(key);
+    S[key] = v; save(S); syncChoices(); if (key === 'armNames') { hands = {}; syncCustom(); } dialKey = ''; render(); applyLayout(); updateDim(); sample(key); fx(key);
   });
   function syncChoices() {
     themeBox.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === S.theme));
@@ -1409,13 +1441,15 @@
     // Which part ends up on top depends on which side the clock is on: turning the screen right puts its left side on top.
     const clockLeft = S.layout === 'frame' ? (Number(S.fDialX) || 0) < (Number(S.fNamesX) || 0) : S.legendPos !== 'left';
     $('dirCw').textContent = clockLeft ? 'clock on top' : 'names on top';
+    const winLeft = (Number(S.fDialX) || FRAME_DEFAULTS.fDialX) < (Number(S.fNamesX) || FRAME_DEFAULTS.fNamesX);
+    $('clockSide').querySelectorAll('button').forEach(b => b.classList.toggle('on', (b.dataset.v === 'left') === winLeft));
     $('dirCcw').textContent = clockLeft ? 'names on top' : 'clock on top';
   }
   const chimeSel = $('chime');
   [['none', 'None'], ...Object.entries(SOUNDS).map(([k, s]) => [k, s.label])].forEach(([v, t]) => { const o = document.createElement('option'); o.value = v; o.textContent = t; chimeSel.appendChild(o); });
   chimeSel.onchange = () => { S.chime = chimeSel.value; save(S); playSound(S.chime, true); };
   $('chimeTest').onclick = () => playSound(S.chime === 'none' ? 'bell' : S.chime, true);
-  $('arriveSecs').onchange = e => { S.arriveSecs = Math.max(5, Number(e.target.value) || 60); save(S); };
+  $('arriveSecs').onchange = e => { S.arriveSecs = Math.max(5, Number(e.target.value) || 60); save(S); fx('arriveSecs'); };
   for (const k of ['dimFrom', 'dimTo']) $(k).onchange = e => { S[k] = e.target.value || DEFAULTS[k]; save(S); updateDim(); };
   $('dimLevel').onchange = e => { S.dimLevel = Number(e.target.value) || 35; save(S); if (S.dimOn) sample('dimOn'); else updateDim(); };
   // ---- frame fit, measured in inches. The clock itself works in % of the lit screen. ----
@@ -1438,7 +1472,15 @@
     m[inp.dataset.in] = v;
     Object.assign(S, { fScrW: r2(m.sw), fScrH: r2(m.sh), fDial: r2(m.dd * DIAL_OVER / m.sh * 100), fDialX: r2((m.dl + m.dd / 2) / m.sw * 100), fDialY: r2((m.dt + m.dd / 2) / m.sh * 100),
       fNamesW: r2(m.nw / m.sw * 100), fNamesH: r2(m.nh / m.sh * 100), fNamesX: r2((m.nl + m.nw / 2) / m.sw * 100), fNamesY: r2((m.nt + m.nh / 2) / m.sh * 100) });
-    save(S); showFrameInches(); applyLayout(); syncChoices();
+    save(S); showFrameInches(); applyLayout(); syncChoices(); fx('frame');
+  });
+  $('clockSide').querySelectorAll('button').forEach(b => b.onclick = () => {
+    const left = (Number(S.fDialX) || FRAME_DEFAULTS.fDialX) < (Number(S.fNamesX) || FRAME_DEFAULTS.fNamesX);
+    if ((b.dataset.v === 'left') !== left) {   // mirror both windows across the middle of the screen
+      S.fDialX = Math.round((100 - (Number(S.fDialX) || FRAME_DEFAULTS.fDialX)) * 100) / 100;
+      S.fNamesX = Math.round((100 - (Number(S.fNamesX) || FRAME_DEFAULTS.fNamesX)) * 100) / 100;
+      save(S); showFrameInches(); applyLayout(); syncChoices(); fx('frame');
+    }
   });
   $('frameReset').onclick = () => { Object.assign(S, FRAME_DEFAULTS); save(S); showFrameInches(); applyLayout(); syncChoices(); };
 
@@ -1448,7 +1490,7 @@
     const all = Object.assign({}, S.custom || {}), mine = Object.assign({}, all[S.theme] || {});
     if (val === undefined || val === '') delete mine[key]; else mine[key] = val;
     if (Object.keys(mine).length) all[S.theme] = mine; else delete all[S.theme];
-    S.custom = all; save(S); dialKey = ''; hands = {}; render(); syncCustom();
+    S.custom = all; save(S); dialKey = ''; hands = {}; render(); syncCustom(); fx(key === 'hand' ? 'hand' : 'custom');
   }
   const cbox = $('custColors');
   CUST_COLORS.forEach(([k, label]) => {
@@ -1481,8 +1523,8 @@
   $('quietFrom').onchange = e => { S.quietFrom = e.target.value || '22:00'; save(S); };
   $('quietTo').onchange = e => { S.quietTo = e.target.value || '07:00'; save(S); };
   document.querySelectorAll('.choices[data-key="soundVol"] button').forEach(b => b.addEventListener('click', () => { const k = placeSound('Home'); playSound(k === 'none' ? 'doorbell' : k, true); }));
-  $('title').oninput = e => { S.title = e.target.value; save(S); dialKey = ''; render(); };
-  $('faceImage').onchange = e => { S.faceImage = e.target.value.trim(); save(S); dialKey = ''; render(); };
+  $('title').oninput = e => { S.title = e.target.value; save(S); dialKey = ''; render(); fx('title'); };
+  $('faceImage').onchange = e => { S.faceImage = e.target.value.trim(); save(S); dialKey = ''; render(); fx('faceImage'); };
 
   function moveIn(arr, i, d) { const j = i + d; if (j < 0 || j >= arr.length) return arr; const a = arr.slice(); [a[i], a[j]] = [a[j], a[i]]; return a; }
   function renderLists() {
@@ -1494,8 +1536,8 @@
       row.innerHTML = `<span class="num">${i + 1}</span><span class="grow"></span><button title="Move up">↑</button><button title="Move down">↓</button>`;
       row.querySelector('.grow').textContent = s;
       const [up, down] = row.querySelectorAll('button');
-      up.onclick = () => { S.order = moveIn(slots, i, -1); save(S); renderLists(); render(); };
-      down.onclick = () => { S.order = moveIn(slots, i, 1); save(S); renderLists(); render(); };
+      up.onclick = () => { S.order = moveIn(slots, i, -1); save(S); renderLists(); render(); fx('order'); };
+      down.onclick = () => { S.order = moveIn(slots, i, 1); save(S); renderLists(); render(); fx('order'); };
       pl.appendChild(row);
     });
     const sl = $('soundList'); sl.innerHTML = '';
@@ -1523,10 +1565,10 @@
       row.innerHTML = `<input type="color"><span class="grow"></span><span class="num" style="width:4.5em">${i === 0 ? 'longest' : i === order.length - 1 ? 'shortest' : ''}</span><button title="Longer arm">↑</button><button title="Shorter arm">↓</button>`;
       row.querySelector('.grow').textContent = name;
       const c = row.querySelector('input'); c.value = colorOf(name);
-      c.oninput = () => { S.colors = Object.assign({}, S.colors, { [name]: c.value }); save(S); render(); };
+      c.oninput = () => { S.colors = Object.assign({}, S.colors, { [name]: c.value }); save(S); render(); fx('colors'); };
       const [up, down] = row.querySelectorAll('button');
-      up.onclick = () => { S.peopleOrder = moveIn(order, i, -1); save(S); renderLists(); render(); };
-      down.onclick = () => { S.peopleOrder = moveIn(order, i, 1); save(S); renderLists(); render(); };
+      up.onclick = () => { S.peopleOrder = moveIn(order, i, -1); save(S); renderLists(); render(); fx('peopleOrder'); };
+      down.onclick = () => { S.peopleOrder = moveIn(order, i, 1); save(S); renderLists(); render(); fx('peopleOrder'); };
       ppl.appendChild(row);
     });
   }
@@ -1604,6 +1646,10 @@
   }
   // ---- the frame's screen, drawn in an iframe the size of the frame's monitor ----
   var previewReady = false, previewTimer = null;   // var: save() can run before this line during start-up
+  addEventListener('message', e => {
+    if (!frameEdit || e.origin !== location.origin || e.data == null || e.data.type !== 'fc-pick') return;
+    if (helpers.pick) goToSettings(e.data.target);
+  });
   function startPreview() {
     const f = $('previewFrame');
     f.onload = () => { previewReady = true; postPreview(); };
@@ -1637,8 +1683,134 @@
         if (!started || now !== was) { started = true; if (hasConnection()) connect(); else { wantDemo = true; startDemo(); } }
       }
       if (d.type === 'fc-sample') sample(d.key);
+      if (d.type === 'fc-fx') showFx(d.target, false);
+    });
+    addEventListener('click', e => {
+      const t = pickAt(e.clientX, e.clientY); if (!t) return;
+      showFx(t, true); window.parent.postMessage({ type: 'fc-pick', target: t }, location.origin);
     });
   }
+  // ---------------- editing helpers: flash, tap-to-find, help box ----------------
+  // Stored on this device only (not part of the clock's settings, never sent to the frame).
+  const HELPERS_KEY = 'family-clock-helpers';
+  var helpers = { flash: true, pick: true, tips: true };
+  try { Object.assign(helpers, JSON.parse(localStorage.getItem(HELPERS_KEY) || '{}')); } catch (e) {}
+  // which part of the clock each setting changes
+  const KEY_FX = { theme: 'dial', depth: 'dial', faceImage: 'dial', custom: 'dial', labels: 'places', order: 'places',
+    armNames: 'hands', showArms: 'hands', showTime: 'dial', colors: 'hands', peopleOrder: 'legend', hand: 'hands',
+    legendPos: 'legend', nameAnim: 'legend', title: 'center', arriveMsg: 'center', arriveWords: 'center', arriveSecs: 'center',
+    rotate: 'screen', layout: 'screen', lite: 'screen', dimOn: 'screen', frame: 'screen', fGuide: 'screen' };
+  // where each part's settings live: [tab, element to scroll to]
+  const PICK_GO = { hands: ['layout', '[data-key="armNames"]'], places: ['layout', '[data-key="labels"]'], face: ['look', '#themeChoices'],
+    legend: ['layout', '[data-key="legendPos"]'], center: ['layout', '#title'] };
+  function fxRect(target) {
+    const box = document.querySelector('.dialbox').getBoundingClientRect();
+    if (target === 'legend') return { r: legend.getBoundingClientRect(), round: false };
+    if (target === 'screen') return { r: { left: 6, top: 6, width: innerWidth - 12, height: innerHeight - 12 }, round: false };
+    if (target === 'hands' && handsLayer && handsLayer.getBBox && handsLayer.childNodes.length) return { r: handsLayer.getBoundingClientRect(), round: false };
+    if (target === 'center') { const s = box.width * .42; return { r: { left: box.left + box.width / 2 - s / 2, top: box.top + box.height / 2 - s / 2, width: s, height: s }, round: true }; }
+    if (target === 'face') { const s = box.width * R_BAND_IN / 500; return { r: { left: box.left + box.width / 2 - s / 2, top: box.top + box.height / 2 - s / 2, width: s, height: s }, round: true }; }
+    return { r: box, round: true };   // dial, places
+  }
+  let fxEl = null, fxTimer = null;
+  function showFx(target, spot) {   // draws on this page; inside the preview it is drawn on the frame's screen
+    if (!target) return;
+    const { r, round } = fxRect(target);
+    if (!fxEl) { fxEl = document.createElement('div'); document.documentElement.appendChild(fxEl); }
+    fxEl.className = 'fx' + (round ? ' round' : '') + (spot ? ' spot' : '');
+    Object.assign(fxEl.style, { left: r.left - 8 + 'px', top: r.top - 8 + 'px', width: r.width + 16 + 'px', height: r.height + 16 + 'px' });
+    requestAnimationFrame(() => fxEl.classList.add('on'));
+    clearTimeout(fxTimer); fxTimer = setTimeout(() => fxEl.classList.remove('on'), spot ? 2600 : 900);
+  }
+  function fx(key) {   // called after a setting changes
+    const target = KEY_FX[key]; if (!target || !helpers.flash) return;
+    if (frameEdit) { if (previewReady) $('previewFrame').contentWindow.postMessage({ type: 'fc-fx', target }, location.origin); }
+    else if (!previewMode) showFx(target);
+  }
+  function pickAt(x, y, ev) {   // which part of the clock is at this point
+    const top = document.getElementById('clockTop'); top.style.pointerEvents = 'auto';   // the arms layer normally lets taps through
+    const hit = document.elementsFromPoint(x, y); top.style.pointerEvents = '';
+    if (handsLayer && hit.some(e => handsLayer.contains(e))) return 'hands';
+    if (hit.some(e => legend.contains(e))) return 'legend';
+    const box = document.querySelector('.dialbox').getBoundingClientRect();
+    const d = Math.hypot(x - (box.left + box.width / 2), y - (box.top + box.height / 2)) / (box.width / 2) * 500;
+    if (d > R_OUT) return null;
+    if (d > R_BAND_IN) return 'places';
+    if (d < 0.21 * 1000) return 'center';
+    return 'face';
+  }
+  function goToSettings(target) {   // open the tab and show where the settings for that part are
+    const go = PICK_GO[target]; if (!go) return;
+    if (!panel.classList.contains('open')) openPanel(go[0]); else showTab(go[0]);
+    const el = document.querySelector(go[1]); if (!el) return;
+    const label = el.previousElementSibling && el.previousElementSibling.tagName === 'LABEL' ? el.previousElementSibling : el;
+    label.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    [label, el].forEach(x => { x.classList.remove('pulse'); void x.offsetWidth; x.classList.add('pulse'); });
+  }
+  // taps on the clock (normal device: only while the settings are open)
+  addEventListener('click', e => {
+    if (!helpers.pick || previewMode || frameEdit || !panel.classList.contains('open')) return;
+    if (e.target.closest('.card')) return;
+    const t = pickAt(e.clientX, e.clientY); if (!t) return;
+    showFx(t, true); goToSettings(t);
+  });
+  function applyHelpers() {
+    document.querySelectorAll('[data-h]').forEach(c => { c.checked = !!helpers[c.dataset.h]; });
+    document.documentElement.classList.toggle('pick-on', !!helpers.pick);
+  }
+  document.querySelectorAll('[data-h]').forEach(c => c.onchange = () => {
+    helpers[c.dataset.h] = c.checked; try { localStorage.setItem(HELPERS_KEY, JSON.stringify(helpers)); } catch (e) {}
+    applyHelpers(); if (!helpers.tips) hideTip();
+  });
+  $('helpersBtn').onclick = () => { const p = $('helpersPop'), open = p.hidden; p.hidden = !open; $('helpersBtn').setAttribute('aria-expanded', open); };
+  applyHelpers();
+
+  // help box: a longer explanation when the mouse rests on a setting (computers with a mouse)
+  const HELP = {
+    themeChoices: 'The overall look: colours, lettering and decoration. Each face remembers its own customizing below.',
+    custColors: 'Pick your own colours for this face. The face keeps its own shading, so gradients and bevels still look right. ↺ puts one colour back.',
+    cFont: 'The lettering used for place names, people and the title. Every face\'s lettering is here, plus a few extras.',
+    cHand: 'The shape of the arms when people\'s names are shown as name tags (Layout tab).',
+    cDeco: 'A pattern drawn on the middle of the dial, behind the arms.',
+    depth: '3D adds soft shadows under the arms. On the frame, Light graphics turns shadows off anyway.',
+    faceImage: 'Use your own picture as the dial background. It must be a web address the clock can load, such as a file in the same GitHub folder.',
+    labels: 'Around the dial: names follow the curve. Along the arms: names read outward from the centre.',
+    armNames: 'How each person is shown on their arm: a round tag at the tip, the name written along a wide arm, or the name itself forming the arm in script.',
+    showTime: 'Adds normal hour and minute hands, so it also tells the time.',
+    showArms: 'Hide the drawn arms if you put physical arms in front of the screen.',
+    legendPos: 'The list of people and where they are. In Maximize view its place comes from the frame measurements instead.',
+    nameAnim: 'What the side list does when someone\'s place changes.',
+    title: 'Optional words in the middle of the dial, like a family name.',
+    arriveMsg: 'Shows a short message in the middle of the clock when someone arrives.',
+    arriveWords: 'Same words every time, or a mix like "made it home" and "raced home". Lost and Traveling always read as "is lost" or "is traveling".',
+    arriveSecs: 'How long the arrival message stays on the clock.',
+    placeList: 'Order of the places around the dial, clockwise from the top.',
+    peopleList: 'Colour of each person\'s arm. The top of the list gets the longest arm.',
+    layout: 'Automatic fits any screen. Maximize view sizes the dial and names to the windows of the wooden frame.',
+    frameBox: 'Measure the frame\'s windows in inches with the screen held wide. The clock works out the percentages.',
+    rotate: 'Which way the frame hangs. Turning it puts one side on top; the labels show which.',
+    lite: 'Light turns off shadows and glows so slow screens like the frame stay smooth.',
+    dimOn: 'Darkens the screen between the times you pick, so it is not bright at night.'
+  };
+  let tipEl = null, tipTimer = null;
+  function hideTip() { clearTimeout(tipTimer); if (tipEl) tipEl.style.display = 'none'; }
+  const canHover = matchMedia('(hover: hover) and (pointer: fine)').matches;
+  panel.addEventListener('mouseover', e => {
+    if (!helpers.tips || !canHover) return;
+    const el = e.target.closest('[data-key], [id]'); const k = el && (el.dataset.key || el.id);
+    if (!k || !HELP[k]) { hideTip(); return; }
+    clearTimeout(tipTimer);
+    tipTimer = setTimeout(() => {
+      if (!tipEl) { tipEl = document.createElement('div'); tipEl.className = 'tip'; document.documentElement.appendChild(tipEl); }
+      tipEl.textContent = HELP[k]; tipEl.style.display = 'block';
+      const r = el.getBoundingClientRect(), w = Math.min(300, innerWidth - 20);
+      tipEl.style.left = Math.max(10, Math.min(r.left, innerWidth - w - 10)) + 'px';
+      tipEl.style.top = (r.top > 140 ? r.top - tipEl.offsetHeight - 8 : r.bottom + 8) + 'px';
+    }, 600);
+  });
+  panel.addEventListener('mouseleave', hideTip);
+  panel.addEventListener('scroll', hideTip, true);
+
   function frameCode() {
     const { pass, host, port, topic, user, ...rest } = S;   // the frame keeps its own connection
     rest._frame = 1;
