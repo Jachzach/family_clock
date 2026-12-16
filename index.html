@@ -47,7 +47,10 @@
   html.rot-cw .card, html.rot-ccw .card { width: min(560px, 94vh); max-height: 92vw; }
   .who { display: flex; align-items: center; gap: .6em; padding: .35em .7em; border-radius: .5em; background: var(--chip); border: 1px solid var(--chip-border); }
   .dot { width: 1.1em; height: 1.1em; border-radius: 50%; flex: none; }
-  .who b { font-weight: 600; } .who span { opacity: .78; }
+  .who b { font-weight: 600; } .who span { opacity: .78; font-size: .8em; }
+  .who span.two { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; line-height: 1.12; }
+  .who .pd { display: inline-block; width: .7em; height: .7em; border-radius: 50%; margin: 0 .3em 0 .15em; vertical-align: .02em; }
+  .who.grp span { opacity: .95; }
   .who > div:last-child { min-width: 0; }
   .who b, .who span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: inline-block; max-width: 100%; vertical-align: top; }
   .legend { grid-auto-rows: 1fr; }
@@ -240,6 +243,16 @@
           <button data-v="right">Right</button>
           <button data-v="left">Left</button>
           <button data-v="off">Hide<small>dial only</small></button>
+        </div>
+        <label>Side list shows</label>
+        <div class="choices" data-key="listBy">
+          <button data-v="person">Each person<small>name, then where they are</small></button>
+          <button data-v="place">Each place<small>only places where someone is, with who's there</small></button>
+        </div>
+        <label>Whose home, in the side list</label>
+        <div class="choices" data-key="shortHomes">
+          <button data-v="true">Initials<small>"M+Z Home"</small></button>
+          <button data-v="false">Full names<small>"Home · Maddie & Zach's"</small></button>
         </div>
         <label>When a place changes in the side list</label>
         <div class="choices three" data-key="nameAnim">
@@ -735,7 +748,7 @@
   // ---------------- settings (this device only) ----------------
   const KEY = 'family-clock-settings';
   try { if (!localStorage.getItem(KEY) && localStorage.getItem('weasley-clock-settings')) localStorage.setItem(KEY, localStorage.getItem('weasley-clock-settings')); } catch (e) {}
-  const DEFAULTS = { host: '', port: '8084', topic: 'clock/state', user: 'clock', pass: '', title: '', theme: 'enchanted', labels: 'curved', armNames: 'tag', depth: 'flat', showTime: false, legendPos: '', showArms: true, faceImage: '', order: null, peopleOrder: null, colors: {}, sound: 'home', soundType: 'doorbell', soundVol: 'medium', quietNight: true, rotate: 'none', lite: false, soundOn: true, placeSounds: {}, quietOn: true, quietFrom: '22:00', quietTo: '07:00', nameAnim: 'instant', arriveMsg: 'off', arriveWords: 'plain', arriveSecs: 60, dimOn: false, dimFrom: '22:00', dimTo: '07:00', dimLevel: 35, chime: 'none', chimeCount: false, layout: 'auto', fGuide: false, custom: {}, fScrW: 13.49, fScrH: 7.63, fDial: 100.87, fDialX: 67.79, fDialY: 50, fNamesX: 17.19, fNamesY: 50, fNamesW: 31.51, fNamesH: 55.72 };
+  const DEFAULTS = { host: '', port: '8084', topic: 'clock/state', user: 'clock', pass: '', title: '', theme: 'enchanted', labels: 'curved', armNames: 'tag', depth: 'flat', showTime: false, legendPos: '', showArms: true, faceImage: '', order: null, peopleOrder: null, colors: {}, sound: 'home', soundType: 'doorbell', soundVol: 'medium', quietNight: true, rotate: 'none', lite: false, soundOn: true, placeSounds: {}, quietOn: true, quietFrom: '22:00', quietTo: '07:00', nameAnim: 'instant', arriveMsg: 'off', arriveWords: 'plain', listBy: 'person', shortHomes: true, arriveSecs: 60, dimOn: false, dimFrom: '22:00', dimTo: '07:00', dimLevel: 35, chime: 'none', chimeCount: false, layout: 'auto', fGuide: false, custom: {}, fScrW: 13.49, fScrH: 7.63, fDial: 100.87, fDialX: 67.79, fDialY: 50, fNamesX: 17.19, fNamesY: 50, fNamesW: 31.51, fNamesH: 55.72 };
   let mem = null;
   let frameEdit = false;   // editing the wooden frame from its settings page: nothing is saved on this device
   const previewMode = location.hash === '#preview' && window.parent !== window;   // the frame's screen, drawn inside the editing page
@@ -857,20 +870,50 @@
     document.querySelector('.wrap').classList.toggle('list-left', (S.legendPos === 'left') !== (shownRotate() === 'ccw'));
   }
   addEventListener('resize', () => { applyRotation(); applyLayout(); });
+  if (document.fonts) { document.fonts.ready.then(() => applyLayout()); document.fonts.addEventListener && document.fonts.addEventListener('loadingdone', () => applyLayout()); }
 
   // Fit the names into a box: try 1-3 columns and pick the largest text that fits.
+  // Fit the side list into its box. The top line of every card (names) is one size, as big as fits; the second
+  // line (places) is 0.8 of that, shrinks to 0.65 only when it is too long, and wraps onto two lines if it is
+  // longer still. Works out sizes from measured text widths, then checks the real layout once or twice.
   function fitLegend(w, h, maxFont) {
-    if (!legend.children.length || w <= 0 || h <= 0) return;
-    let best = { fs: 0, cols: 1 };
+    const cards = [...legend.children]; if (!cards.length || w <= 0 || h <= 0) return;
+    const tops = cards.map(c => c.querySelector('b')), subs = cards.map(c => c.querySelector('span'));
+    subs.forEach(s => { s.style.fontSize = ''; s.classList.remove('two'); });
+    const keepH = legend.style.height; legend.style.height = 'auto'; legend.style.gridAutoRows = 'auto';   // measure cards at their natural height
+    legend.style.gridTemplateColumns = '1fr'; legend.style.fontSize = '100px';
+    const tw = tops.map(t => t.scrollWidth / 100), sw = subs.map(s => s.scrollWidth / 100 / .8);   // widths per 1px of font
+    const c0 = cards[0], text0 = c0.lastElementChild;
+    const side = (c0.offsetWidth - text0.offsetWidth) / 100;                                 // padding, dot and gap, per 1px
+    const sLine = subs[0].offsetHeight / 80;                                               // one place line, per 1px of its font
+    const base = c0.offsetHeight / 100 - .8 * sLine;                                       // card height without the place line
+    const cs = getComputedStyle(legend), rg = (parseFloat(cs.rowGap) || 0) / 100, cg = (parseFloat(cs.columnGap) || 0) / 100;   // gaps are in em: per 1px of font
+    legend.style.height = keepH; legend.style.gridAutoRows = '';
+    const plan = (F, colW) => {   // sizes of the place lines at name size F
+      const cw = colW - side * F;
+      return sw.map(x => { let k = Math.min(.8, cw / (x * F)), lines = 1; if (k < .65) { k = .65; lines = x * k * F > cw ? 2 : 1; } return { k, lines, bad: x * k * F > cw * 1.9 }; });
+    };
+    const ok = (F, cols) => {
+      const colW = (w - cg * F * (cols - 1)) / cols * .97; if (tw.some(x => (x + side) * F > colW)) return false;   // 3% to spare for rounding
+      const p = plan(F, colW); if (p.some(q => q.bad)) return false;
+      const rowH = Math.max(...p.map(q => (base + q.k * q.lines * sLine) * F)), rows = Math.ceil(cards.length / cols);
+      return rows * rowH + rg * F * (rows - 1) <= h;
+    };
+    let best = { F: 7, cols: 1 };
     for (let cols = 1; cols <= 3; cols++) {
-      legend.style.gridTemplateColumns = `repeat(${cols}, minmax(0, 1fr))`;
       let lo = 7, hi = maxFont;
-      const fits = () => legend.scrollHeight <= h + 1 && legend.scrollWidth <= w + 1 &&
-        [...legend.querySelectorAll('.who b, .who span')].every(e => e.scrollWidth <= e.clientWidth + 1);   // no cut-off names
-      for (let i = 0; i < 9; i++) { const m = (lo + hi) / 2; legend.style.fontSize = m + 'px'; if (fits()) lo = m; else hi = m; }
-      if (lo > best.fs + .5) best = { fs: lo, cols };
+      if (!ok(lo, cols)) continue;
+      for (let i = 0; i < 14; i++) { const m = (lo + hi) / 2; if (ok(m, cols)) lo = m; else hi = m; }
+      if (lo > best.F + .5) best = { F: lo, cols };
     }
-    legend.style.gridTemplateColumns = `repeat(${best.cols}, minmax(0, 1fr))`; legend.style.fontSize = best.fs + 'px';
+    const apply = F => {
+      legend.style.gridTemplateColumns = `repeat(${best.cols}, minmax(0, 1fr))`; legend.style.fontSize = F + 'px';
+      plan(F, (w - cg * F * (best.cols - 1)) / best.cols).forEach((q, i) => { subs[i].style.fontSize = q.k + 'em'; subs[i].classList.toggle('two', q.lines > 1); });
+    };
+    let F = best.F; apply(F);
+    const cut = () => legend.scrollHeight > h + 1 || tops.some(t => t.scrollWidth > t.clientWidth + 1) ||
+      subs.some(s => s.classList.contains('two') ? s.scrollHeight > s.clientHeight + 1 : s.scrollWidth > s.clientWidth + 1);
+    for (let i = 0; i < 10 && F > 7 && cut(); i++) { F *= .95; apply(F); }
   }
   function applyLayout() {
     const html = document.documentElement, box = document.querySelector('.dialbox'), frame = S.layout === 'frame';
@@ -1152,12 +1195,29 @@
     Object.values(hands).sort((a, b) => b.len - a.len).forEach(x => handsLayer.appendChild(x.box));   // shortest arm on top
 
     legend.innerHTML = '';
-    order.forEach(name => {
+    if (S.listBy === 'place') {
+      // one card per place where someone is, in dial order, with who's there
+      const byPlace = new Map();
+      order.forEach(name => {
+        const p = people.find(x => x.name === name); if (!p) return;
+        const key = placeText(p);
+        if (!byPlace.has(key)) byPlace.set(key, { at: slots.indexOf(p.place), names: [] });
+        byPlace.get(key).names.push(name);
+      });
+      [...byPlace.entries()].sort((a, b) => (a[1].at < 0 ? 999 : a[1].at) - (b[1].at < 0 ? 999 : b[1].at)).forEach(([place, g]) => {
+        const d = document.createElement('div'); d.className = 'who grp';
+        d.innerHTML = '<div><b></b><br><span></span></div>';
+        d.querySelector('b').textContent = place;
+        const span = d.querySelector('span');
+        g.names.forEach(n => { const i = document.createElement('i'); i.className = 'pd'; i.style.background = colorOf(n); span.appendChild(i); span.appendChild(document.createTextNode(n + ' ')); });
+        legend.appendChild(d);
+      });
+    } else order.forEach(name => {
       const p = people.find(x => x.name === name); if (!p) return;
       const d = document.createElement('div'); d.className = 'who';
       d.innerHTML = '<div class="dot"></div><div><b></b><br><span></span></div>';
       d.querySelector('.dot').style.background = colorOf(name);
-      const text = !p.detail ? p.place : (p.detail.toLowerCase().includes(String(p.place).toLowerCase()) ? p.detail : `${p.place} · ${p.detail}`);
+      const text = placeText(p);
       const span = d.querySelector('span'); d.querySelector('b').textContent = name; span.textContent = text;
       const was = legendText[name]; legendText[name] = text;
       if (was !== undefined && was !== text) placeEffect(span, text);
@@ -1168,6 +1228,18 @@
   }
 
   const legendText = {};
+  // The side list's text for where someone is. Zones shared by owners arrive as a place plus whose it is
+  // ("Home" + "Maddie & Zach's"); with Initials on this becomes "M+Z Home". Arrival messages are not changed.
+  function placeText(p) {
+    const place = String(p.place || ''), det = String(p.detail || '');
+    const full = !det ? place : (det.toLowerCase().includes(place.toLowerCase()) ? det : `${place} · ${det}`);
+    if (!det || S.shortHomes === false) return full;
+    const esc = place.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const rest = (place ? det.replace(new RegExp(esc, 'ig'), ' ') : det).replace(/\bvisiting\b|·|['’]s\b/ig, ' ');
+    const names = rest.split(/\s*(?:&|\+|,|\band\b)\s*/i).map(s => s.trim()).filter(Boolean);
+    if (!names.length || names.length > 4 || !names.every(n => /^\p{Lu}[\p{L}.'’-]*$/u.test(n))) return full;   // not a list of names: leave it
+    return names.map(n => n[0]).join('+') + (place ? ' ' + place : '');
+  }
   function placeEffect(span, to) {
     if (S.nameAnim === 'fade') {
       span.style.transition = 'none'; span.style.opacity = '0'; void span.offsetWidth;
@@ -1413,7 +1485,8 @@
     stopSocket(); demoMode = true;
     const slots = ['Liverpool', 'Hamburg', 'London', 'Paris', 'Stockholm', 'New York', 'Hollywood', 'Tokyo', 'Manila', 'Melbourne', 'Traveling', 'Lost'];
     const names = ['John', 'Paul', 'George', 'Ringo', 'Yoko', 'Linda', 'Pattie', 'Maureen', 'Brian', 'Stuart', 'Pete', 'Cynthia'].slice(0, Math.min(12, Math.max(1, demoCount)));
-    const pick = () => ({ slots, people: names.map(nm => { const i = Math.random() < .3 ? 0 : Math.floor(Math.random() * slots.length); return { name: nm, place: slots[i], slot: i }; }), updated: new Date().toISOString() });
+    const pick = () => ({ slots, people: names.map(nm => { const i = Math.random() < .3 ? 0 : Math.floor(Math.random() * slots.length); const homes = ["John & Yoko's", "Paul & Linda's", "George & Pattie's"];   // sample shared homes
+      return { name: nm, place: slots[i], slot: i, detail: i === 0 ? homes[Math.floor(Math.random() * 3)] : undefined }; }), updated: new Date().toISOString() });
     receive(pick()); clearInterval(demoTimer); demoTimer = setInterval(() => receive(pick()), 6000);
   }
 
