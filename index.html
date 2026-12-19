@@ -8,7 +8,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="robots" content="noindex, nofollow">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' wss:; media-src 'self' https: data: blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' wss: https://api.github.com; media-src 'self' https: data: blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Family Clock</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -159,6 +159,7 @@
   #legendNote { display: none; }
   html.framefit #legendNote { display: block; }
   html.framefit [data-key="legendPos"] { opacity: .45; pointer-events: none; }
+  html:not(.on-frame) [data-key="layout"] [data-v="frame"], html:not(.on-frame) #frameBox { display: none; }
   .num-grid.inch label { position: relative; }
   .num-grid.inch em { display: block; font-style: normal; font-size: 11px; color: #8a7a62; font-weight: 400; }
 </style>
@@ -752,6 +753,10 @@
   const DEFAULTS = { host: '', port: '8084', topic: 'clock/state', user: 'clock', pass: '', title: '', theme: 'enchanted', labels: 'curved', armNames: 'tag', depth: 'flat', showTime: false, legendPos: '', showArms: true, faceImage: '', order: null, peopleOrder: null, colors: {}, sound: 'home', soundType: 'doorbell', soundVol: 'medium', quietNight: true, rotate: 'none', lite: false, soundOn: true, placeSounds: {}, quietOn: true, quietFrom: '22:00', quietTo: '07:00', nameAnim: 'instant', arriveMsg: 'off', arriveWords: 'plain', listBy: 'person', shortHomes: true, arriveSecs: 60, dimOn: false, dimFrom: '22:00', dimTo: '07:00', dimLevel: 35, chime: 'none', chimeCount: false, layout: 'auto', fGuide: false, custom: {}, fScrW: 13.49, fScrH: 7.63, fDial: 87.2, fDialX: 72.47, fDialY: 54.13, fNamesX: 19.28, fNamesY: 54.13, fNamesW: 34.11, fNamesH: 60.31 };
   let mem = null;
   let frameEdit = false;   // editing the wooden frame from its settings page: nothing is saved on this device
+  // Maximize view (sized to the wooden frame's windows) only applies on the frame itself, or when editing/previewing it.
+  // The frame opens the page with lite=1, which marks this browser as the frame (kept apart from the settings).
+  const onFrame = () => frameEdit || previewMode || (() => { try { return localStorage.getItem('family-clock-device') === 'frame'; } catch (e) { return false; } })();
+  const frameLayout = () => S.layout === 'frame' && onFrame();
   const previewMode = location.hash === '#preview' && window.parent !== window;   // the frame's screen, drawn inside the editing page
   const FRAME_DEFAULTS = { fScrW: 13.49, fScrH: 7.63, fDial: 87.2, fDialX: 72.47, fDialY: 54.13, fNamesX: 19.28, fNamesY: 54.13, fNamesW: 34.11, fNamesH: 60.31 };   // from the frame design: 4.6" square names window on the left, 6.4" dial window on the right (away from the power cables), both centred on the wood
   function migrate(s) {   // settings saved by older versions of this page
@@ -932,8 +937,8 @@
     for (let i = 0; i < 10 && F > 7 && cut(); i++) { F *= .95; apply(F); }
   }
   function applyLayout() {
-    const html = document.documentElement, box = document.querySelector('.dialbox'), frame = S.layout === 'frame';
-    html.classList.toggle('framefit', frame); html.classList.toggle('guide', frame && !!S.fGuide);
+    const html = document.documentElement, box = document.querySelector('.dialbox'), frame = frameLayout();
+    html.classList.toggle('framefit', frame); html.classList.toggle('on-frame', onFrame()); html.classList.toggle('guide', frame && !!S.fGuide);
     const fb = document.getElementById('frameBox'); if (fb) fb.style.display = frame ? '' : 'none';
     for (const k of ['left', 'top', 'width', 'height']) { box.style[k] = ''; legend.style[k] = ''; }
     legend.style.fontSize = ''; legend.style.gridTemplateColumns = ''; legend.style.justifyContent = '';
@@ -1529,7 +1534,7 @@
     themeBox.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === S.theme));
     document.querySelectorAll('.choices[data-key]').forEach(box => box.querySelectorAll('button').forEach(b => b.classList.toggle('on', String(S[box.dataset.key]) === b.dataset.v)));
     // Which part ends up on top depends on which side the clock is on: turning the screen right puts its left side on top.
-    const clockLeft = S.layout === 'frame' ? (Number(S.fDialX) || 0) < (Number(S.fNamesX) || 0) : S.legendPos !== 'left';
+    const clockLeft = frameLayout() ? (Number(S.fDialX) || 0) < (Number(S.fNamesX) || 0) : S.legendPos !== 'left';
     $('dirCw').textContent = clockLeft ? 'clock on top' : 'names on top';
     const winLeft = (Number(S.fDialX) || FRAME_DEFAULTS.fDialX) < (Number(S.fNamesX) || FRAME_DEFAULTS.fNamesX);
     $('clockSide').querySelectorAll('button').forEach(b => b.classList.toggle('on', (b.dataset.v === 'left') === winLeft));
@@ -1990,11 +1995,26 @@
       frameEdit = true; mem = Object.assign({}, DEFAULTS); S = load();
       document.documentElement.classList.add('frame-edit');
     }
-    if (kv.lite === '1') { S.lite = true; save(S); }
+    if (kv.lite === '1') { S.lite = true; save(S); try { localStorage.setItem('family-clock-device', 'frame'); } catch (e) {} }
     if (Number(kv.demo) >= 1) { wantDemo = true; if (Number(kv.demo) > 1) demoCount = Number(kv.demo); }   // #demo=10 shows 10 sample people
     if (kv.note) { const l = kv.note.slice(0, 160).split('\n'); showNotes([{ title: l[0], lines: l.slice(1) }], 90); }
+    if (kv.fsv !== undefined) try { localStorage.setItem('family-clock-frame-sw', JSON.stringify({ v: kv.fsv, at: kv.fsa || '' })); } catch (e) {}
     history.replaceState(null, '', location.pathname + location.search);
   })();
+
+  // On the frame: say when a newer frame software release is out on GitHub (installed from the frame's settings page).
+  function vkey(v) { return (String(v || '').match(/\d+/g) || ['0']).map(Number); }
+  function newer(a, b) { const x = vkey(a), y = vkey(b); for (let i = 0; i < Math.max(x.length, y.length); i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); } return false; }
+  function checkFrameUpdate() {
+    let sw; try { sw = JSON.parse(localStorage.getItem('family-clock-frame-sw') || 'null'); } catch (e) {}
+    if (!sw || !onFrame() || frameEdit || previewMode) return;
+    fetch('https://api.github.com/repos/Jachzach/family_clock/releases?per_page=20', { headers: { Accept: 'application/vnd.github+json' } })
+      .then(r => r.ok ? r.json() : []).then(list => {
+        const rel = (list || []).find(r => !r.draft && !r.prerelease && (r.assets || []).some(a => a.name === 'family-clock-frame.zip'));
+        if (rel && newer(rel.tag_name, sw.v)) setTimeout(() => showNotes([{ title: 'Software update available',
+          lines: ['Version ' + rel.tag_name + ' is ready.', sw.at ? 'Install it at: ' + sw.at : 'Install it on the frame\'s settings page.'] }], 60), 95000);
+      }).catch(() => {});
+  }
 
   // ---------------- start ----------------
   render();
@@ -2003,6 +2023,7 @@
   else if (frameEdit) startFrameEdit();
   else if (wantDemo) startDemo(); else if (hasConnection()) connect(); else openPanel('conn');
   if (document.fonts) document.fonts.ready.then(() => { dialKey = ''; render(); });
+  checkFrameUpdate(); setInterval(checkFrameUpdate, 24 * 3600 * 1000);
 })();
 </script>
 </body>
