@@ -79,10 +79,17 @@
     html.editing #previewStage { bottom: 60vh; }
     html.editing .dialbox { max-height: 38vh; width: min(38vh, 100%); }
     html.editing:not(.framefit) .legend { display: none; }
+    html.frame-edit.pv-big .panel .card { max-height: 34vh; }
+    html.frame-edit.pv-big #previewStage { bottom: 34vh; }
   }
   .card { background: #fbf7ee; color: #2b2116; width: min(560px, 94vw); max-height: 92vh; display: flex; flex-direction: column; border-radius: 14px; box-shadow: 0 20px 60px rgba(0,0,0,.6); font-family: system-ui, -apple-system, sans-serif; overflow: hidden; }
   .card header { padding: 18px 22px 0; }
   .card h2 { margin: 0 0 10px; font-size: 20px; }
+  .tabwrap { position: relative; }
+  .tabarrow { position: absolute; top: 0; bottom: 3px; width: 34px; border: 0; z-index: 2; font-size: 22px; color: #a07a2c; cursor: pointer; display: none; padding: 0; }
+  .tabarrow.l { left: 0; background: linear-gradient(90deg, #fbf7ee 55%, rgba(251,247,238,0)); text-align: left; padding-left: 4px; }
+  .tabarrow.r { right: 0; background: linear-gradient(270deg, #fbf7ee 55%, rgba(251,247,238,0)); text-align: right; padding-right: 4px; }
+  .tabwrap.more-l .tabarrow.l, .tabwrap.more-r .tabarrow.r { display: block; }
   .tabs { display: flex; gap: 2px; border-bottom: 1px solid #e3d8c3; overflow-x: auto; scrollbar-width: none; }
   .tabs button { flex: 1 0 auto; padding: 9px 7px; white-space: nowrap; border: 0; background: none; font-size: 14px; color: #7a6a52; cursor: pointer; border-bottom: 3px solid transparent; }
   .tabs button.on { color: #2b2116; border-color: #a07a2c; font-weight: 600; }
@@ -144,6 +151,9 @@
   .fx { position: fixed; pointer-events: none; z-index: 4; border: 4px solid #ffb347; box-shadow: 0 0 18px 4px rgba(255,179,71,.7); opacity: 0; transition: opacity .25s; }
   .fx.round { border-radius: 50%; }
   .fx.on { opacity: 1; }
+  svg .fxg, html.lite svg#clock .fxg, html.lite svg#clockTop .fxg { filter: drop-shadow(0 0 3px #ffb347) drop-shadow(0 0 9px rgba(255,179,71,.95)) !important; }
+  .who.fxg { box-shadow: 0 0 0 3px #ffb347, 0 0 14px 4px rgba(255,179,71,.8); }
+  .dot.fxg, .pd.fxg { box-shadow: 0 0 0 3px #ffb347, 0 0 10px 3px rgba(255,179,71,.9); }
   .fx.spot { box-shadow: 0 0 0 200vmax rgba(0,0,0,.6), 0 0 18px 4px rgba(255,179,71,.7); }
   html.editing:not(.frame-edit) svg#clockTop, html.editing:not(.frame-edit) .legend { cursor: pointer; }
   .tip { position: fixed; z-index: 9; max-width: 300px; background: #2b2116; color: #fbf3df; font: 13px/1.4 system-ui, sans-serif; padding: 8px 10px; border-radius: 8px; box-shadow: 0 6px 18px rgba(0,0,0,.35); pointer-events: none; }
@@ -174,7 +184,7 @@
 </div>
 <div id="dim"></div>
 <div class="status" id="status">Not connected</div>
-<div id="previewStage"><span class="pv-label">The frame's screen</span><iframe id="previewFrame" title="Preview of the frame's screen" tabindex="-1"></iframe></div>
+<div id="previewStage" title="Tap to make the preview bigger or smaller"><span class="pv-label">The frame's screen · tap to enlarge</span><iframe id="previewFrame" title="Preview of the frame's screen" tabindex="-1"></iframe></div>
 <button class="gear" id="gear" title="Settings">⚙</button>
 
 <div class="panel" id="panel">
@@ -188,6 +198,7 @@
         <label><input type="checkbox" data-h="tips"> Show a longer explanation when the mouse rests on a setting</label>
       </div>
 
+      <div class="tabwrap"><button class="tabarrow l" aria-label="More tabs" tabindex="-1">‹</button><button class="tabarrow r" aria-label="More tabs" tabindex="-1">›</button>
       <div class="tabs" id="tabs">
         <button data-tab="look" class="on">Style</button>
         <button data-tab="layout">Layout</button>
@@ -195,7 +206,7 @@
         <button data-tab="sounds">Sounds</button>
         <button data-tab="frame">Screen</button>
         <button data-tab="conn">Connection</button>
-      </div>
+      </div></div>
       <div class="edit-banner">You're changing the <b>frame's</b> settings. Nothing is saved on this phone or computer. When you're done, tap <b>Send to the frame</b>.</div>
     </header>
     <div class="body">
@@ -941,14 +952,19 @@
     };
     // Biggest font wins, but a layout with a half-empty last row (e.g. 5 names in 2 columns) has to beat a
     // full one by more than 12%, so a short odd list stays in one tidy column.
-    let best = { F: 7, cols: 1, score: 0 };
+    // When several layouts give the same size (the names are capped at the dial's size), take the most columns that
+    // still fill whole rows and leave at least as many rows as columns: 6 names = 2 x 3, 9 = 3 x 3, 5 = one column.
+    const tries = [];
     for (let cols = 1; cols <= 3; cols++) {
       let lo = 7, hi = maxFont;
       if (!ok(lo, cols)) continue;
       for (let i = 0; i < 14; i++) { const m = (lo + hi) / 2; if (ok(m, cols)) lo = m; else hi = m; }
-      const score = lo * (cards.length % cols ? .88 : 1);
-      if (score > best.score + .5) best = { F: lo, cols, score };
+      tries.push({ F: lo, cols, score: lo * (cards.length % cols ? .88 : 1), rows: Math.ceil(cards.length / cols) });
     }
+    const top = Math.max(0, ...tries.map(t => t.score));
+    const tied = tries.filter(t => t.score >= top - .5);
+    const tidy = tied.filter(t => !(cards.length % t.cols) && t.rows >= t.cols);
+    const best = (tidy.length ? tidy[tidy.length - 1] : tied[0]) || { F: 7, cols: 1 };
     const lone = best.cols > 1 && cards.length % best.cols === 1 ? cards[cards.length - 1] : null;   // the odd one out: centred on its own row
     const apply = F => {
       legend.style.fontSize = F + 'px';
@@ -1021,27 +1037,27 @@
 
     // body of the clock
     if (frameLayout()) {   // in the wooden frame the window edge is the rim: face out to the edge, one line round the band
-      el('circle', { cx: C, cy: C, r: R_OUT, fill: 'url(#face)' }, root);
-      if (!T.rimNone) el('circle', { cx: C, cy: C, r: R_RING, fill: 'none', stroke: T.line, 'stroke-width': T.rimThin ? 1.5 : 2.5 }, root);
+      el('circle', { cx: C, cy: C, r: R_OUT, fill: 'url(#face)', class: 'fx-face' }, root);
+      if (!T.rimNone) el('circle', { cx: C, cy: C, r: R_RING, fill: 'none', stroke: T.line, 'stroke-width': T.rimThin ? 1.5 : 2.5, class: 'fx-band' }, root);
     }
-    else if (T.rimNone) el('circle', { cx: C, cy: C, r: R_RING + 14, fill: 'url(#face)' }, root);
-    else if (T.rimThin) el('circle', { cx: C, cy: C, r: R_RING + 6, fill: 'url(#face)', stroke: T.rim[0], 'stroke-width': 4 }, root);
+    else if (T.rimNone) el('circle', { cx: C, cy: C, r: R_RING + 14, fill: 'url(#face)', class: 'fx-face' }, root);
+    else if (T.rimThin) el('circle', { cx: C, cy: C, r: R_RING + 6, fill: 'url(#face)', stroke: T.rim[0], 'stroke-width': 4, class: 'fx-face fx-rim' }, root);
     else {
-      el('circle', { cx: C, cy: C, r: R_OUT, fill: 'url(#rim)' }, root);
+      el('circle', { cx: C, cy: C, r: R_OUT, fill: 'url(#rim)', class: 'fx-rim' }, root);
       el('circle', { cx: C, cy: C, r: R_OUT - 7, fill: 'none', stroke: 'rgba(0,0,0,.35)', 'stroke-width': 2 }, root);
-      el('circle', { cx: C, cy: C, r: R_RING, fill: 'url(#face)', stroke: T.line, 'stroke-width': 3 }, root);
+      el('circle', { cx: C, cy: C, r: R_RING, fill: 'url(#face)', stroke: T.line, 'stroke-width': 3, class: 'fx-face' }, root);
     }
     if (S.faceImage) {
       const cp = el('clipPath', { id: 'faceclip' }, defs); el('circle', { cx: C, cy: C, r: R_RING }, cp);
       el('image', { href: S.faceImage, x: C - R_RING, y: C - R_RING, width: R_RING * 2, height: R_RING * 2, preserveAspectRatio: 'xMidYMid slice', 'clip-path': 'url(#faceclip)' }, root);
     }
-    if (T.decorBack && !S.faceImage) deco[T.decorBack](el('g', {}, root), T, slots);
+    if (T.decorBack && !S.faceImage) deco[T.decorBack](el('g', { class: 'fx-deco' }, root), T, slots);
     if (T.ornament === 'sun') {
       const sun = el('g', { opacity: .18 }, root);
       for (let i = 0; i < 48; i++) { const [x, y] = pt(R_BAND_IN - 4, i * 7.5); el('line', { x1: C, y1: C, x2: x, y2: y, stroke: T.line, 'stroke-width': i % 2 ? 2 : 5 }, sun); }
     }
 
-    const n = Math.max(slots.length, 1), step = 360 / n, band = el('g', {}, root);
+    const n = Math.max(slots.length, 1), step = 360 / n, band = el('g', { class: 'fx-band' }, root);
     // band backing: theme segments, or a soft tint over a custom picture
     if (T.segments) slots.forEach((_, i) => {
       const g = T.segments.gap || 0;
@@ -1083,7 +1099,7 @@
       if (T.ornament === 'star') { const p = []; for (let k = 0; k < 8; k++) { const rr = k % 2 ? 3 : 9, ang = k * Math.PI / 4 + rad(a); p.push(`${k ? 'L' : 'M'}${(sx + rr * Math.cos(ang)).toFixed(1)},${(sy + rr * Math.sin(ang)).toFixed(1)}`); } el('path', { d: p.join(' ') + 'Z', fill: '#f6dd8f' }, labelLayer); }
 
       const { lines, fs } = specs[i];
-      const attrs = { 'font-size': fs.toFixed(1), fill: T.text, 'font-family': T.font, 'font-weight': T.weight, 'letter-spacing': T.spacing, 'dominant-baseline': 'middle', 'text-anchor': 'middle' };
+      const attrs = { class: 'fx-place', 'font-size': fs.toFixed(1), fill: T.text, 'font-family': T.font, 'font-weight': T.weight, 'letter-spacing': T.spacing, 'dominant-baseline': 'middle', 'text-anchor': 'middle' };
       if (S.labels === 'curved') {
         const bottom = a > 90 && a < 270, gap = fs * T.lineH * 0.55;
         const radii = lines.length === 1 ? [R_MID] : (bottom ? [R_MID - gap, R_MID + gap] : [R_MID + gap, R_MID - gap]);
@@ -1101,7 +1117,7 @@
 
     if (deep) el('circle', { cx: C, cy: C, r: R_RING, fill: 'url(#bevel)' }, root);
     const tfs = T.upper ? 26 : 34, tLines = String(S.title || '').split(/\r?\n/).map(x => x.trim()).filter(Boolean).slice(0, 3);
-    const title = el('text', { x: C, y: C + 122, 'text-anchor': 'middle', 'font-size': tfs, fill: T.titleColor, 'font-family': T.font, 'font-weight': T.weight, 'letter-spacing': T.spacing, opacity: .92 }, svg);
+    const title = el('text', { id: 'dialTitle', x: C, y: C + 122, 'text-anchor': 'middle', 'font-size': tfs, fill: T.titleColor, 'font-family': T.font, 'font-weight': T.weight, 'letter-spacing': T.spacing, opacity: .92 }, svg);
     if (T.glow) title.setAttribute('filter', 'url(#glow)');
     tLines.forEach((line, i) => { el('tspan', { x: C, dy: i ? (tfs * 1.15).toFixed(1) : 0 }, title).textContent = line; });
 
@@ -1121,15 +1137,15 @@
     if (!S.showArms) { handsLayer.style.display = 'none'; tagsLayer.style.display = 'none'; hands = {}; return; }
     // hub
     if (T.hubShape === 'seal') {
-      el('rect', { x: C - 30, y: C - 30, width: 60, height: 60, rx: 6, fill: 'url(#hub)', filter: 'url(#brush)' }, topSvg);
+      el('rect', { x: C - 30, y: C - 30, width: 60, height: 60, rx: 6, fill: 'url(#hub)', filter: 'url(#brush)', class: 'fx-rim' }, topSvg);
       el('rect', { x: C - 22, y: C - 22, width: 44, height: 44, rx: 3, fill: 'none', stroke: '#f7f1e2', 'stroke-width': 2, opacity: .7 }, topSvg);
     } else if (T.hubShape === 'shield') {
       el('path', { d: `M${C - 34},${C - 32} Q${C},${C - 44} ${C + 34},${C - 32} L${C + 30},${C + 4} Q${C + 24},${C + 30} ${C},${C + 40} Q${C - 24},${C + 30} ${C - 30},${C + 4} Z`, fill: '#ffffff', stroke: '#111', 'stroke-width': 3 }, topSvg);
       el('circle', { cx: C, cy: C, r: 7, fill: '#111' }, topSvg);
     } else if (T.hubShape === 'spindle') {
-      el('circle', { cx: C, cy: C, r: 15, fill: 'url(#hub)', stroke: T.hubStroke, 'stroke-width': 1.5 }, topSvg);
+      el('circle', { cx: C, cy: C, r: 15, fill: 'url(#hub)', stroke: T.hubStroke, 'stroke-width': 1.5, class: 'fx-rim' }, topSvg);
     } else {
-      el('circle', { cx: C, cy: C, r: T.hand === 'line' || T.hand === 'sketch' || S.armNames === 'script' ? 12 : 30, fill: 'url(#hub)', stroke: T.hubStroke, 'stroke-width': 2 }, topSvg);
+      el('circle', { cx: C, cy: C, r: T.hand === 'line' || T.hand === 'sketch' || S.armNames === 'script' ? 12 : 30, fill: 'url(#hub)', stroke: T.hubStroke, 'stroke-width': 2, class: 'fx-rim' }, topSvg);
       if (T.hand !== 'line' && T.hand !== 'sketch' && S.armNames !== 'script') el('circle', { cx: C, cy: C, r: 9, fill: T.hubStroke }, topSvg);
     }
     hands = {};
@@ -1422,7 +1438,7 @@
   }
   const inQuiet = () => !!S.quietOn && between(S.quietFrom, S.quietTo);
   function updateDim() {
-    const on = !!S.dimOn && between(S.dimFrom, S.dimTo);
+    const on = !!S.dimOn && between(S.dimFrom, S.dimTo) && !frameEdit && !previewMode;   // never dim while editing the frame
     document.getElementById('dim').style.opacity = on ? String(1 - Math.min(95, Math.max(5, Number(S.dimLevel) || 35)) / 100) : '0';
   }
   // A quick sample of what a setting does, shown on the clock beside the settings.
@@ -1561,14 +1577,20 @@
     document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === name));
     document.querySelectorAll('.tab').forEach(t => t.classList.toggle('on', t.dataset.tab === name));
   }
-  document.querySelectorAll('#tabs button').forEach(b => b.onclick = () => showTab(b.dataset.tab));
+  document.querySelectorAll('#tabs button').forEach(b => b.onclick = () => { showTab(b.dataset.tab); b.scrollIntoView({ inline: 'nearest', block: 'nearest', behavior: 'smooth' }); });
+  // show ‹ › with a fade when some tabs are scrolled out of sight
+  const tabsEl = $('tabs'), tabWrap = tabsEl.parentElement;
+  const tabMore = () => { tabWrap.classList.toggle('more-l', tabsEl.scrollLeft > 4); tabWrap.classList.toggle('more-r', tabsEl.scrollLeft + tabsEl.clientWidth < tabsEl.scrollWidth - 4); };
+  tabsEl.addEventListener('scroll', tabMore); addEventListener('resize', tabMore); setInterval(tabMore, 1000);
+  tabWrap.querySelector('.l').onclick = () => tabsEl.scrollBy({ left: -140, behavior: 'smooth' });
+  tabWrap.querySelector('.r').onclick = () => tabsEl.scrollBy({ left: 140, behavior: 'smooth' });
   const themeBox = $('themeChoices');
   Object.entries(THEMES).forEach(([k, T]) => {
     const b = document.createElement('button'); b.dataset.v = k; b.innerHTML = `${T.label}<small>${T.sub}</small><span class="fav" role="button" title="Favourite">☆</span>`;
     b.querySelector('.fav').onclick = e => {
       e.stopPropagation();
       const f = new Set(S.favFaces || []); if (f.has(k)) f.delete(k); else f.add(k);
-      S.favFaces = Object.keys(THEMES).filter(x => f.has(x)); save(S); syncChoices(); dialKey = ''; hands = {}; render();
+      S.favFaces = Object.keys(THEMES).filter(x => f.has(x)); save(S); syncChoices(); dialKey = ''; hands = {}; render(); fx('favFaces');
     };
     b.onclick = () => { S.theme = k; save(S); syncChoices(); syncCustom(); dialKey = ''; hands = {}; render(); fx('theme'); };
     themeBox.appendChild(b);
@@ -1633,7 +1655,7 @@
     const all = Object.assign({}, S.custom || {}), mine = Object.assign({}, all[S.theme] || {});
     if (val === undefined || val === '') delete mine[key]; else mine[key] = val;
     if (Object.keys(mine).length) all[S.theme] = mine; else delete all[S.theme];
-    S.custom = all; save(S); dialKey = ''; hands = {}; render(); syncCustom(); fx(key === 'hand' ? 'hand' : 'custom');
+    S.custom = all; save(S); dialKey = ''; hands = {}; render(); syncCustom(); fx(['hand', 'font', 'deco'].includes(key) ? key : 'custom:' + key);
   }
   const cbox = $('custColors');
   CUST_COLORS.forEach(([k, label]) => {
@@ -1808,10 +1830,11 @@
   function fitPreview() {
     const st = $('previewStage'), f = $('previewFrame'), r = st.getBoundingClientRect();
     const turned = S.rotate === 'cw' || S.rotate === 'ccw', vw = turned ? 1080 : 1920, vh = turned ? 1920 : 1080;
-    const s = Math.min((r.width - 40) / vw, (r.height - 40) / vh);
+    const m = r.width < 600 ? 12 : 40, s = Math.min((r.width - m) / vw, (r.height - m - 18) / vh);
     const deg = S.rotate === 'cw' ? 90 : S.rotate === 'ccw' ? -90 : 0;   // the monitor is turned this way on the wall
     f.style.transform = `translate(-50%, -50%) rotate(${deg}deg) scale(${Math.max(s, 0.05)})`;
   }
+  $('previewStage').addEventListener('click', () => { document.documentElement.classList.toggle('pv-big'); setTimeout(fitPreview, 50); });
   function startPreviewMode() {
     document.documentElement.classList.add('preview');
     let started = false;
@@ -1839,10 +1862,20 @@
   var helpers = { flash: true, pick: true, tips: true };
   try { Object.assign(helpers, JSON.parse(localStorage.getItem(HELPERS_KEY) || '{}')); } catch (e) {}
   // which part of the clock each setting changes
-  const KEY_FX = { theme: 'dial', depth: 'dial', faceImage: 'dial', custom: 'dial', labels: 'places', order: 'places',
-    armNames: 'hands', showArms: 'hands', showTime: 'dial', colors: 'hands', peopleOrder: 'legend', hand: 'hands',
-    legendPos: 'legend', nameAnim: 'legend', title: 'center', arriveMsg: 'center', arriveWords: 'center', arriveSecs: 'center',
-    rotate: 'screen', layout: 'screen', lite: 'screen', dimOn: 'screen', frame: 'screen', fGuide: 'screen' };
+  const KEY_FX = { theme: ['dial'], depth: ['dial'], faceImage: ['face'], labels: ['places'], order: ['places'],
+    armNames: ['hands'], armLen: ['hands'], showArms: ['hands'], showTime: ['time'], colors: ['hands', 'dots'], peopleOrder: ['hands', 'legend'], hand: ['hands'],
+    font: ['places', 'title', 'hands'], deco: ['deco'], 'custom:page': ['screen'], 'custom:face': ['face'], 'custom:rim': ['rim'],
+    'custom:band': ['band'], 'custom:band2': ['band'], 'custom:text': ['places'],
+    legendPos: ['legend'], listBy: ['legend'], shortHomes: ['legend'], nameAnim: ['legend'], title: ['title'],
+    arriveMsg: ['center'], arriveWords: ['center'], arriveSecs: ['center'], faceRotate: ['dial'], favFaces: ['dial'],
+    rotate: ['screen'], layout: ['screen'], lite: ['screen'], dimOn: ['screen'], frame: ['screen'], fGuide: ['screen'] };
+  const FX_PARTS = {   // the objects that make up each part
+    hands: () => handsLayer && handsLayer.style.display !== 'none' ? [...handsLayer.children] : [],
+    places: () => [...svg.querySelectorAll('.fx-place')], band: () => [...svg.querySelectorAll('.fx-band')],
+    face: () => [...svg.querySelectorAll('.fx-face')], rim: () => [...document.querySelectorAll('.fx-rim')],
+    deco: () => [...svg.querySelectorAll('.fx-deco')], title: () => [...svg.querySelectorAll('#dialTitle')].filter(t => t.textContent),
+    time: () => timeLayer ? [...timeLayer.children] : [], legend: () => legend.classList.contains('hidden') ? [] : [...legend.children],
+    dots: () => [...legend.querySelectorAll('.dot, .pd')] };
   // where each part's settings live: [tab, element to scroll to]
   const PICK_GO = { hands: ['layout', '[data-key="armNames"]'], places: ['layout', '[data-key="labels"]'], face: ['look', '#themeChoices'],
     legend: ['layout', '[data-key="legendPos"]'], center: ['layout', '#title'] };
@@ -1855,10 +1888,18 @@
     if (target === 'face') { const s = box.width * R_BAND_IN / 500; return { r: { left: box.left + box.width / 2 - s / 2, top: box.top + box.height / 2 - s / 2, width: s, height: s }, round: true }; }
     return { r: box, round: true };   // dial, places
   }
-  let fxEl = null, fxTimer = null;
+  let fxEl = null, fxTimer = null, fxLit = [], fxLitTimer = null;
   function showFx(target, spot) {   // draws on this page; inside the preview it is drawn on the frame's screen
     if (!target) return;
-    const { r, round } = fxRect(target);
+    const targets = Array.isArray(target) ? target : [target];
+    // light up the real objects (every arm, every place name...), not a box around them
+    fxLit.forEach(e => e.classList.remove('fxg')); clearTimeout(fxLitTimer);
+    fxLit = targets.flatMap(t => FX_PARTS[t] ? FX_PARTS[t]() : []);
+    fxLit.forEach(e => e.classList.add('fxg'));
+    fxLitTimer = setTimeout(() => { fxLit.forEach(e => e.classList.remove('fxg')); fxLit = []; }, spot ? 2600 : 1200);
+    if (fxLit.length && !spot) return;
+    const main = targets.find(t => !FX_PARTS[t] || !FX_PARTS[t]().length) || targets[0];
+    const { r, round } = fxRect(main === 'time' || main === 'title' ? 'center' : main === 'rim' || main === 'band' || main === 'deco' ? 'dial' : main);
     if (!fxEl) { fxEl = document.createElement('div'); document.documentElement.appendChild(fxEl); }
     fxEl.className = 'fx' + (round ? ' round' : '') + (spot ? ' spot' : '');
     Object.assign(fxEl.style, { left: r.left - 8 + 'px', top: r.top - 8 + 'px', width: r.width + 16 + 'px', height: r.height + 16 + 'px' });
