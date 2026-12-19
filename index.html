@@ -33,7 +33,11 @@
   html.framefit .wrap { display: block; position: relative; padding: 0; }
   html.framefit .dialbox { position: absolute; max-height: none; }
   html.framefit .legend { position: absolute; min-width: 0; align-content: center; overflow: hidden; }
-  html.framefit .legend { gap: .12em; grid-auto-rows: max-content; }   /* boxes keep their own height, the group sits centred in the window */
+  /* on the frame the names are a table that fills the window, in the dial's own colours and lettering */
+  html.framefit .legend.table { gap: 2px; grid-auto-rows: 1fr; background: var(--t-line); font-family: var(--t-font); letter-spacing: var(--t-sp); }
+  html.framefit .legend.table .who { border: 0; border-radius: 0; color: var(--t-text); }
+  html.framefit .legend.table .who b { font-weight: var(--t-w); text-transform: var(--t-case); }
+  html.framefit .legend.table .who span { opacity: .85; text-transform: var(--t-case); }
   html.framefit .who { gap: .3em; } html.framefit .who .pd { margin: 0 .15em 0 0; }
   html.guide .dialbox { outline: 2px dashed #ff5a36; outline-offset: -2px; border-radius: 50%; }
   html.guide .legend { outline: 2px dashed #ff5a36; outline-offset: -2px; }
@@ -970,6 +974,17 @@
       legend.style.fontSize = F + 'px';
       const colW = (w - cg * F * (best.cols - 1)) / best.cols, p = plan(F, colW);
       p.forEach((q, i) => { subs[i].style.fontSize = q.k + 'em'; subs[i].classList.toggle('two', q.lines > 1); });
+      if (legend.classList.contains('table')) {   // on the frame: a table filling the whole window, rows striped like the dial's ring
+        legend.style.gridTemplateColumns = `repeat(${best.cols}, minmax(0, 1fr))`; legend.style.justifyContent = '';
+        const T = theme(), fills = T.segments ? T.segments.fills : [T.face[1], T.face[2]];
+        cards.forEach((c, i) => { c.style.background = fills[Math.floor(i / best.cols) % 2]; });
+        // the names sit as one centred block in each column, dots lined up
+        const need = Math.max(...tw.map(x => x * F), ...p.map((q, i) => q.lines > 1 ? 0 : sw[i] * q.k * F)) + side * F;
+        const lead = Math.max(pad ? pad.x : 0, (colW - need) / 2);
+        cards.forEach(c => { c.style.paddingLeft = lead + 'px'; });
+        if (lone) lone.style.gridColumn = '1 / -1';
+        return;
+      }
       if (best.cols === 1) {   // one column: boxes only as wide as the longest name or place, centred
         const need = Math.max(...tw.map(x => x * F), ...p.map((q, i) => q.lines > 1 ? 0 : sw[i] * q.k * F)) + side * F + px;
         legend.style.gridTemplateColumns = `${Math.min(colW, need * 1.04)}px`; legend.style.justifyContent = 'center';
@@ -988,6 +1003,7 @@
   }
   function applyLayout() {
     const html = document.documentElement, box = document.querySelector('.dialbox'), frame = frameLayout();
+    if (!frame && legend.classList.contains('table')) { legend.classList.remove('table'); [...legend.children].forEach(c => { c.style.background = ''; }); }
     html.classList.toggle('framefit', frame); html.classList.toggle('on-frame', onFrame()); html.classList.toggle('guide', frame && !!S.fGuide);
     const fb = document.getElementById('frameBox'); if (fb) fb.style.display = frame ? '' : 'none';
     for (const k of ['left', 'top', 'width', 'height']) { box.style[k] = ''; legend.style[k] = ''; }
@@ -1009,6 +1025,9 @@
     const [nx, ny] = map(P('fNamesX', 19.28), P('fNamesY', 54.13));
     Object.assign(legend.style, { width: nw + 'px', height: nh + 'px', left: (nx * W - nw / 2) + 'px', top: (ny * H - nh / 2) + 'px' });
     const ppi = LW / (Number(S.fScrW) || FRAME_DEFAULTS.fScrW);      // screen pixels per inch on the frame
+    const T = theme(); legend.classList.add('table');
+    Object.entries({ '--t-line': T.line, '--t-font': T.font, '--t-sp': (T.spacing || 0) + 'px', '--t-text': T.text, '--t-w': T.weight >= 600 ? 700 : 600, '--t-case': T.upper ? 'uppercase' : 'none' })
+      .forEach(([k, v]) => legend.style.setProperty(k, v));
     fitLegend(nw, nh, namesCap(60), { x: .1 * ppi, y: .06 * ppi });
   }
 
