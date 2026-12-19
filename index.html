@@ -33,6 +33,7 @@
   html.framefit .wrap { display: block; position: relative; padding: 0; }
   html.framefit .dialbox { position: absolute; max-height: none; }
   html.framefit .legend { position: absolute; min-width: 0; align-content: center; overflow: hidden; }
+  html.framefit .legend { gap: .12em; grid-auto-rows: max-content; }   /* boxes keep their own height, the group sits centred in the window */
   html.framefit .who { gap: .3em; } html.framefit .who .pd { margin: 0 .15em 0 0; }
   html.guide .dialbox { outline: 2px dashed #ff5a36; outline-offset: -2px; border-radius: 50%; }
   html.guide .legend { outline: 2px dashed #ff5a36; outline-offset: -2px; }
@@ -94,6 +95,8 @@
   .row { display: flex; gap: 10px; } .row > div { flex: 1; }
   .choices { display: grid; grid-template-columns: repeat(2, 1fr); gap: 7px; }
   .choices.three { grid-template-columns: repeat(3, 1fr); }
+  #themeChoices button { position: relative; }
+  #themeChoices .fav { position: absolute; top: 2px; right: 4px; font-size: 17px; line-height: 1; padding: 2px; color: #b08a2e; cursor: pointer; }
   .choices button { padding: 9px 6px; border-radius: 8px; border: 2px solid #e3d8c3; background: #fff; cursor: pointer; font-size: 13px; color: #2b2116; line-height: 1.2; }
   .choices button.on { border-color: #a07a2c; background: #fbf0d6; font-weight: 600; }
   .choices small { display: block; font-size: 10.5px; color: #7a6a52; font-weight: 400; margin-top: 2px; }
@@ -199,6 +202,16 @@
       <div class="tab on" data-tab="look">
         <label>Clock face</label>
         <div class="choices three" id="themeChoices"></div>
+        <label>Take turns with favourite faces</label>
+        <p class="hint">Tap ☆ on a face to make it a favourite. With two or more favourites, they take turns on this schedule.</p>
+        <div class="choices three" data-key="faceRotate">
+          <button data-v="off">Off</button>
+          <button data-v="hour">Every hour</button>
+          <button data-v="twice">Twice a day</button>
+          <button data-v="day">Every day</button>
+          <button data-v="week">Every week</button>
+          <button data-v="month">Every month</button>
+        </div>
         <h3 class="sect">Customize this face</h3>
         <p>Changes here are kept for this face only. ↺ puts one thing back to the face's own.</p>
         <div class="cust" id="custColors"></div>
@@ -239,6 +252,11 @@
           <button data-v="true">Draw family arms</button>
           <button data-v="false">Hide them<small>for physical arms in front of the screen</small></button>
         </div>
+        <label>Arm lengths</label>
+        <div class="choices" data-key="armLen">
+          <button data-v="order">By the people order<small>top of the list gets the longest</small></button>
+          <button data-v="same">All the same</button>
+        </div>
         <label>Side list of people</label>
         <p class="hint frame-only-note" id="legendNote">In Maximize view the clock and names sit in the frame's windows: choose which window the clock is in under Screen → Fit to the wooden frame.</p>
         <div class="choices three" data-key="legendPos">
@@ -263,7 +281,7 @@
           <button data-v="scramble">Letter scramble</button>
         </div>
         <label>Title in the middle (optional)</label>
-        <input type="text" id="title" placeholder="e.g. Our Family">
+        <textarea id="title" rows="2" placeholder="e.g. Our Family&#10;(press Enter for a second line)"></textarea>
         <label>Message in the middle when someone arrives</label>
         <div class="choices three" data-key="arriveMsg">
           <button data-v="off">Off</button>
@@ -404,6 +422,7 @@
   const NS = 'http://www.w3.org/2000/svg';
   const C = 500, R_OUT = 486, R_RING = 462, R_BAND_IN = 318, R_MID = (R_RING + R_BAND_IN) / 2;
   const L_MAX = 295, L_MIN = 150;
+  let labelFs = 0;   // smallest place name on the dial (dial units); the side list's names never get bigger than this
 
   // ---------------- small helpers ----------------
   const el = (tag, attrs = {}, parent) => { const n = document.createElementNS(NS, tag); for (const k in attrs) n.setAttribute(k, attrs[k]); if (parent) parent.appendChild(n); return n; };
@@ -750,7 +769,7 @@
   // ---------------- settings (this device only) ----------------
   const KEY = 'family-clock-settings';
   try { if (!localStorage.getItem(KEY) && localStorage.getItem('weasley-clock-settings')) localStorage.setItem(KEY, localStorage.getItem('weasley-clock-settings')); } catch (e) {}
-  const DEFAULTS = { host: '', port: '8084', topic: 'clock/state', user: 'clock', pass: '', title: '', theme: 'enchanted', labels: 'curved', armNames: 'tag', depth: 'flat', showTime: false, legendPos: '', showArms: true, faceImage: '', order: null, peopleOrder: null, colors: {}, sound: 'home', soundType: 'doorbell', soundVol: 'medium', quietNight: true, rotate: 'none', lite: false, soundOn: true, placeSounds: {}, quietOn: true, quietFrom: '22:00', quietTo: '07:00', nameAnim: 'instant', arriveMsg: 'off', arriveWords: 'plain', listBy: 'person', shortHomes: true, arriveSecs: 60, dimOn: false, dimFrom: '22:00', dimTo: '07:00', dimLevel: 35, chime: 'none', chimeCount: false, layout: 'auto', fGuide: false, custom: {}, fScrW: 13.49, fScrH: 7.63, fDial: 87.2, fDialX: 72.47, fDialY: 54.13, fNamesX: 19.28, fNamesY: 54.13, fNamesW: 34.11, fNamesH: 60.31 };
+  const DEFAULTS = { host: '', port: '8084', topic: 'clock/state', user: 'clock', pass: '', title: '', theme: 'enchanted', labels: 'curved', armNames: 'tag', depth: 'flat', showTime: false, legendPos: '', showArms: true, faceImage: '', order: null, peopleOrder: null, colors: {}, sound: 'home', soundType: 'doorbell', soundVol: 'medium', quietNight: true, rotate: 'none', lite: false, soundOn: true, placeSounds: {}, quietOn: true, quietFrom: '22:00', quietTo: '07:00', nameAnim: 'instant', arriveMsg: 'off', arriveWords: 'plain', listBy: 'person', shortHomes: true, arriveSecs: 60, dimOn: false, dimFrom: '22:00', dimTo: '07:00', dimLevel: 35, chime: 'none', chimeCount: false, layout: 'auto', armLen: 'order', favFaces: [], faceRotate: 'off', fGuide: false, custom: {}, fScrW: 13.49, fScrH: 7.63, fDial: 87.2, fDialX: 72.47, fDialY: 54.13, fNamesX: 19.28, fNamesY: 54.13, fNamesW: 34.11, fNamesH: 60.31 };
   let mem = null;
   let frameEdit = false;   // editing the wooden frame from its settings page: nothing is saved on this device
   // Maximize view (sized to the wooden frame's windows) only applies on the frame itself, or when editing/previewing it.
@@ -781,9 +800,19 @@
   const SEASON_BASE = { label: 'Seasons', sub: 'changes through the year', chip: 'rgba(0,0,0,.18)', chipBorder: 'rgba(255,255,255,.3)', line: 'rgba(255,255,255,.55)', text: '#ffffff',
     font: "'Quicksand', 'Avenir Next', sans-serif", weight: 700, charW: .6, cap: 24, spacing: .5, lineH: 1.1, nameFont: "'Quicksand', sans-serif",
     hand: 'slim', tagFill: '#ffffff', tagText: '#222222', hubStroke: '#333333', ornament: 'dot', shadow: true, decorBack: 'season' };
-  const baseTheme = () => S.theme === 'seasons'
+  // Favourite faces can take turns: the same face shows on every device at the same time (worked out from the clock).
+  const ROT_HOURS = { hour: 1, twice: 12, day: 24, week: 168 };
+  function faceKey() {
+    const favs = (S.favFaces || []).filter(k => THEMES[k]);
+    if (!S.faceRotate || S.faceRotate === 'off' || favs.length < 2) return S.theme;
+    const d = new Date(), local = (d.getTime() - d.getTimezoneOffset() * 60000) / 3600000;   // hours, local time
+    const n = S.faceRotate === 'month' ? d.getFullYear() * 12 + d.getMonth()
+      : S.faceRotate === 'week' ? Math.floor((local / 24 + 3) / 7) : Math.floor(local / ROT_HOURS[S.faceRotate]);   // weeks start on Monday
+    return favs[((n % favs.length) + favs.length) % favs.length];
+  }
+  const baseTheme = () => faceKey() === 'seasons'
     ? T_(Object.assign({}, SEASON_BASE, SEASON_LOOKS[seasonNow()], { season: seasonNow(), text: seasonNow() === 'autumn' || seasonNow() === 'spring' ? '#3a2410' : '#ffffff' }))
-    : (THEMES[S.theme] || THEMES.enchanted);
+    : (THEMES[faceKey()] || THEMES.enchanted);
   const theme = () => customize(baseTheme());
 
   // ---------------- customizing a face ----------------
@@ -809,7 +838,7 @@
     const one = x => fromHsl(hh, s, Math.max(0, Math.min(1, l + toHsl(x)[2] - l0)));
     return Array.isArray(v) ? v.map(x => isHex(x) ? one(x) : x) : String(v).replace(HEX, one);
   }
-  const custOf = () => (S.custom && S.custom[S.theme]) || {};
+  const custOf = () => (S.custom && S.custom[faceKey()]) || {};
   function customize(T0) {
     const c = custOf(); if (!Object.keys(c).length) return T0;
     const T = Object.assign({}, T0);
@@ -936,6 +965,11 @@
       subs.some(s => s.scrollWidth > s.clientWidth + 1 || (s.classList.contains('two') && s.scrollHeight > s.clientHeight + 1));
     for (let i = 0; i < 10 && F > 7 && cut(); i++) { F *= .95; apply(F); }
   }
+  // The names in the side list stay no bigger than the place names around the dial.
+  function namesCap(max) {
+    const w = document.querySelector('.dialbox').getBoundingClientRect().width;
+    return labelFs && w ? Math.max(10, Math.min(max, labelFs * w / 1000)) : max;
+  }
   function applyLayout() {
     const html = document.documentElement, box = document.querySelector('.dialbox'), frame = frameLayout();
     html.classList.toggle('framefit', frame); html.classList.toggle('on-frame', onFrame()); html.classList.toggle('guide', frame && !!S.fGuide);
@@ -947,7 +981,7 @@
       if (S.legendPos === 'off' || !legend.children.length) return;
       const d = box.getBoundingClientRect(), port = html.classList.contains('port');
       const dw = turned ? d.height : d.width;   // dial size in page units
-      fitLegend(port ? legend.clientWidth : Math.max(W - dw - W * .05, W * .22), port ? Math.max(H - dw - H * .03, H * .2) : H * .96, 34);
+      fitLegend(port ? legend.clientWidth : Math.max(W - dw - W * .05, W * .22), port ? Math.max(H - dw - H * .03, H * .2) : H * .96, namesCap(34));
       return;
     }
     // Frame positions are given for the screen held wide; turn them to match the screen direction.
@@ -959,12 +993,12 @@
     const [nx, ny] = map(P('fNamesX', 19.28), P('fNamesY', 54.13));
     Object.assign(legend.style, { width: nw + 'px', height: nh + 'px', left: (nx * W - nw / 2) + 'px', top: (ny * H - nh / 2) + 'px' });
     const ppi = LW / (Number(S.fScrW) || FRAME_DEFAULTS.fScrW);      // screen pixels per inch on the frame
-    fitLegend(nw, nh, 60, { x: .1 * ppi, y: .06 * ppi });
+    fitLegend(nw, nh, namesCap(60), { x: .1 * ppi, y: .06 * ppi });
   }
 
   function drawDial(slots) {
     const T = theme();
-    const key = JSON.stringify([slots, S.theme, S.labels, S.title, S.depth, S.showTime, S.faceImage, S.armNames, S.legendPos, S.showArms, custOf()]);
+    const key = JSON.stringify([slots, faceKey(), frameLayout(), S.labels, S.title, S.depth, S.showTime, S.faceImage, S.armNames, S.legendPos, S.showArms, custOf()]);
     if (key === dialKey) return;
     dialKey = key;
     applyPageTheme(T);
@@ -986,7 +1020,11 @@
     const root = el('g', T.rough ? { filter: 'url(#rough)' } : {}, svg);
 
     // body of the clock
-    if (T.rimNone) el('circle', { cx: C, cy: C, r: R_RING + 14, fill: 'url(#face)' }, root);
+    if (frameLayout()) {   // in the wooden frame the window edge is the rim: face out to the edge, one line round the band
+      el('circle', { cx: C, cy: C, r: R_OUT, fill: 'url(#face)' }, root);
+      if (!T.rimNone) el('circle', { cx: C, cy: C, r: R_RING, fill: 'none', stroke: T.line, 'stroke-width': T.rimThin ? 1.5 : 2.5 }, root);
+    }
+    else if (T.rimNone) el('circle', { cx: C, cy: C, r: R_RING + 14, fill: 'url(#face)' }, root);
     else if (T.rimThin) el('circle', { cx: C, cy: C, r: R_RING + 6, fill: 'url(#face)', stroke: T.rim[0], 'stroke-width': 4 }, root);
     else {
       el('circle', { cx: C, cy: C, r: R_OUT, fill: 'url(#rim)' }, root);
@@ -1032,6 +1070,7 @@
     });
     const smallest = Math.min(...specs.map(s => s.fit));
     specs.forEach(s => { s.fs = Math.max(11, Math.min(s.fit, smallest * 1.35, T.cap)); });
+    labelFs = Math.min(...specs.map(s => s.fs));
     const labelLayer = el('g', T.glow ? { filter: 'url(#glow)' } : {}, band);
 
     slots.forEach((label, i) => {
@@ -1061,9 +1100,10 @@
     });
 
     if (deep) el('circle', { cx: C, cy: C, r: R_RING, fill: 'url(#bevel)' }, root);
-    const title = el('text', { x: C, y: C + 95, 'text-anchor': 'middle', 'font-size': T.upper ? 26 : 34, fill: T.titleColor, 'font-family': T.font, 'font-weight': T.weight, 'letter-spacing': T.spacing, opacity: .92 }, svg);
+    const tfs = T.upper ? 26 : 34, tLines = String(S.title || '').split(/\r?\n/).map(x => x.trim()).filter(Boolean).slice(0, 3);
+    const title = el('text', { x: C, y: C + 122, 'text-anchor': 'middle', 'font-size': tfs, fill: T.titleColor, 'font-family': T.font, 'font-weight': T.weight, 'letter-spacing': T.spacing, opacity: .92 }, svg);
     if (T.glow) title.setAttribute('filter', 'url(#glow)');
-    title.textContent = S.title || '';
+    tLines.forEach((line, i) => { el('tspan', { x: C, dy: i ? (tfs * 1.15).toFixed(1) : 0 }, title).textContent = line; });
 
     handsLayer = el('g', { filter: 'url(#soft)' }, topSvg);
 
@@ -1144,10 +1184,11 @@
     const seen = new Set();
     Object.entries(groups).forEach(([idx, list]) => {
       list.sort((a, b) => order.indexOf(a.name) - order.indexOf(b.name));
-      const k = list.length, spread = Math.min(step * .9, (along || script ? 13 : 11) * (k - 1));
+      const same = S.armLen === 'same';
+      const k = list.length, spread = Math.min(step * .9, (along || script ? 13 : same ? 14 : 11) * (k - 1));   // same-length tags need a little more room
       list.forEach((p, i) => {
         const rank = order.indexOf(p.name);
-        const len = order.length > 1 ? L_MAX - rank * (L_MAX - L_MIN) / (order.length - 1) : L_MAX;
+        const len = same || order.length < 2 ? L_MAX : L_MAX - rank * (L_MAX - L_MIN) / (order.length - 1);
         const target = idx * step + (k > 1 ? -spread / 2 + spread * i / (k - 1) : 0);
         const color = colorOf(p.name);
         seen.add(p.name);
@@ -1170,7 +1211,9 @@
           h.tag.style.display = 'none'; h.armText.style.display = '';
           const custFont = custOf().font && FONTS[custOf().font];
           h.armText.setAttribute('font-family', custFont ? T.nameFont : "'Great Vibes', 'Dancing Script', cursive");
-          h.armText.setAttribute('font-weight', custFont ? (T.weight >= 600 ? 700 : 600) : 400);
+          h.armText.setAttribute('font-weight', 700);
+          const halo = contrast(color, '#000000') > contrast(color, '#ffffff') ? '#000000' : '#ffffff';   // the opposite of the name's colour
+          Object.entries({ stroke: halo, 'stroke-opacity': .85, 'paint-order': 'stroke', 'stroke-linejoin': 'round' }).forEach(([k, v]) => h.armText.setAttribute(k, v));
           h.armText.setAttribute('dominant-baseline', 'alphabetic'); h.armText.setAttribute('letter-spacing', 0);
           h.armText.textContent = p.name;
           const r1 = 74, room = len - r1 - 26;
@@ -1183,10 +1226,10 @@
           h.path.setAttribute('d', `M${C},${C - 12} C${C + 26},${C - 22} ${C + 22},${C - 58} ${C},${C - 50} C${C - 14},${C - 44} ${C - 8},${C - 30} ${C},${C - 40} L${C},${C - r1 + 4} M${C},${C - r2 + 2} Q${C + 5},${C - (r2 + len) / 2} ${C},${C - len}`);
           h.path.setAttribute('fill', 'none'); h.path.setAttribute('stroke', color); h.path.setAttribute('stroke-width', 3.2);
           h.path.setAttribute('stroke-linecap', 'round'); h.path.removeAttribute('filter');
-          h.armText.setAttribute('fill', color);
+          h.armText.setAttribute('fill', color); h.armText.setAttribute('stroke-width', (fs * .12).toFixed(1));
           return;
         }
-        h.armText.setAttribute('dominant-baseline', 'central');
+        h.armText.setAttribute('dominant-baseline', 'central'); h.armText.removeAttribute('stroke');
         h.armText.setAttribute('font-family', T.nameFont); h.armText.setAttribute('font-weight', T.weight >= 600 ? 700 : 600);
         h.path.setAttribute('d', handShape(T, len));
         h.path.setAttribute('fill', color);
@@ -1521,7 +1564,12 @@
   document.querySelectorAll('#tabs button').forEach(b => b.onclick = () => showTab(b.dataset.tab));
   const themeBox = $('themeChoices');
   Object.entries(THEMES).forEach(([k, T]) => {
-    const b = document.createElement('button'); b.dataset.v = k; b.innerHTML = `${T.label}<small>${T.sub}</small>`;
+    const b = document.createElement('button'); b.dataset.v = k; b.innerHTML = `${T.label}<small>${T.sub}</small><span class="fav" role="button" title="Favourite">☆</span>`;
+    b.querySelector('.fav').onclick = e => {
+      e.stopPropagation();
+      const f = new Set(S.favFaces || []); if (f.has(k)) f.delete(k); else f.add(k);
+      S.favFaces = Object.keys(THEMES).filter(x => f.has(x)); save(S); syncChoices(); dialKey = ''; hands = {}; render();
+    };
     b.onclick = () => { S.theme = k; save(S); syncChoices(); syncCustom(); dialKey = ''; hands = {}; render(); fx('theme'); };
     themeBox.appendChild(b);
   });
@@ -1531,7 +1579,7 @@
     S[key] = v; save(S); syncChoices(); if (key === 'armNames') { hands = {}; syncCustom(); } dialKey = ''; render(); applyLayout(); updateDim(); sample(key); fx(key);
   });
   function syncChoices() {
-    themeBox.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === S.theme));
+    themeBox.querySelectorAll('button').forEach(b => { b.classList.toggle('on', b.dataset.v === S.theme); b.querySelector('.fav').textContent = (S.favFaces || []).includes(b.dataset.v) ? '★' : '☆'; });
     document.querySelectorAll('.choices[data-key]').forEach(box => box.querySelectorAll('button').forEach(b => b.classList.toggle('on', String(S[box.dataset.key]) === b.dataset.v)));
     // Which part ends up on top depends on which side the clock is on: turning the screen right puts its left side on top.
     const clockLeft = frameLayout() ? (Number(S.fDialX) || 0) < (Number(S.fNamesX) || 0) : S.legendPos !== 'left';
@@ -1875,7 +1923,9 @@
     showArms: 'Hide the drawn arms if you put physical arms in front of the screen.',
     legendPos: 'The list of people and where they are. In Maximize view its place comes from the frame measurements instead.',
     nameAnim: 'What the side list does when someone\'s place changes.',
-    title: 'Optional words in the middle of the dial, like a family name.',
+    title: 'Optional words in the middle of the dial, like a family name. Press Enter for a second line (up to three).',
+    armLen: 'Arms of different lengths (set by the order on People & places), or all the same length.',
+    faceRotate: 'With two or more favourite faces (tap the ☆), the clock changes face on this schedule. Every screen shows the same face at the same time.',
     arriveMsg: 'Shows a short message in the middle of the clock when someone arrives.',
     arriveWords: 'Same words every time, or a mix like "made it home" and "raced home". Lost and Traveling always read as "is lost" or "is traveling".',
     arriveSecs: 'How long the arrival message stays on the clock.',
@@ -2024,6 +2074,8 @@
   else if (wantDemo) startDemo(); else if (hasConnection()) connect(); else openPanel('conn');
   if (document.fonts) document.fonts.ready.then(() => { dialKey = ''; render(); });
   checkFrameUpdate(); setInterval(checkFrameUpdate, 24 * 3600 * 1000);
+  let shownFace = faceKey();
+  setInterval(() => { const k = faceKey(); if (k !== shownFace) { shownFace = k; dialKey = ''; hands = {}; render(); } }, 60000);   // favourite faces taking turns
 })();
 </script>
 </body>
