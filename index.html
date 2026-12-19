@@ -33,6 +33,7 @@
   html.framefit .wrap { display: block; position: relative; padding: 0; }
   html.framefit .dialbox { position: absolute; max-height: none; }
   html.framefit .legend { position: absolute; min-width: 0; align-content: center; overflow: hidden; }
+  html.framefit .who { gap: .3em; } html.framefit .who .pd { margin: 0 .15em 0 0; }
   html.guide .dialbox { outline: 2px dashed #ff5a36; outline-offset: -2px; border-radius: 50%; }
   html.guide .legend { outline: 2px dashed #ff5a36; outline-offset: -2px; }
   #dim { position: fixed; inset: 0; background: #000; opacity: 0; pointer-events: none; z-index: 4; transition: opacity 2s; }
@@ -748,11 +749,11 @@
   // ---------------- settings (this device only) ----------------
   const KEY = 'family-clock-settings';
   try { if (!localStorage.getItem(KEY) && localStorage.getItem('weasley-clock-settings')) localStorage.setItem(KEY, localStorage.getItem('weasley-clock-settings')); } catch (e) {}
-  const DEFAULTS = { host: '', port: '8084', topic: 'clock/state', user: 'clock', pass: '', title: '', theme: 'enchanted', labels: 'curved', armNames: 'tag', depth: 'flat', showTime: false, legendPos: '', showArms: true, faceImage: '', order: null, peopleOrder: null, colors: {}, sound: 'home', soundType: 'doorbell', soundVol: 'medium', quietNight: true, rotate: 'none', lite: false, soundOn: true, placeSounds: {}, quietOn: true, quietFrom: '22:00', quietTo: '07:00', nameAnim: 'instant', arriveMsg: 'off', arriveWords: 'plain', listBy: 'person', shortHomes: true, arriveSecs: 60, dimOn: false, dimFrom: '22:00', dimTo: '07:00', dimLevel: 35, chime: 'none', chimeCount: false, layout: 'auto', fGuide: false, custom: {}, fScrW: 13.49, fScrH: 7.63, fDial: 100.87, fDialX: 67.79, fDialY: 50, fNamesX: 17.19, fNamesY: 50, fNamesW: 31.51, fNamesH: 55.72 };
+  const DEFAULTS = { host: '', port: '8084', topic: 'clock/state', user: 'clock', pass: '', title: '', theme: 'enchanted', labels: 'curved', armNames: 'tag', depth: 'flat', showTime: false, legendPos: '', showArms: true, faceImage: '', order: null, peopleOrder: null, colors: {}, sound: 'home', soundType: 'doorbell', soundVol: 'medium', quietNight: true, rotate: 'none', lite: false, soundOn: true, placeSounds: {}, quietOn: true, quietFrom: '22:00', quietTo: '07:00', nameAnim: 'instant', arriveMsg: 'off', arriveWords: 'plain', listBy: 'person', shortHomes: true, arriveSecs: 60, dimOn: false, dimFrom: '22:00', dimTo: '07:00', dimLevel: 35, chime: 'none', chimeCount: false, layout: 'auto', fGuide: false, custom: {}, fScrW: 13.49, fScrH: 7.63, fDial: 87.2, fDialX: 72.47, fDialY: 54.13, fNamesX: 19.28, fNamesY: 54.13, fNamesW: 34.11, fNamesH: 60.31 };
   let mem = null;
   let frameEdit = false;   // editing the wooden frame from its settings page: nothing is saved on this device
   const previewMode = location.hash === '#preview' && window.parent !== window;   // the frame's screen, drawn inside the editing page
-  const FRAME_DEFAULTS = { fScrW: 13.49, fScrH: 7.63, fDial: 100.87, fDialX: 67.79, fDialY: 50, fNamesX: 17.19, fNamesY: 50, fNamesW: 31.51, fNamesH: 55.72 };   // from the frame design: names window on the left, 7.4" dial window on the right (away from the power cables)
+  const FRAME_DEFAULTS = { fScrW: 13.49, fScrH: 7.63, fDial: 87.2, fDialX: 72.47, fDialY: 54.13, fNamesX: 19.28, fNamesY: 54.13, fNamesW: 34.11, fNamesH: 60.31 };   // from the frame design: 4.6" square names window on the left, 6.4" dial window on the right (away from the power cables), both centred on the wood
   function migrate(s) {   // settings saved by older versions of this page
     if (s.theme === 'ink') s.theme = 'classic';   // Ink & Paper was retired
     if (s.sound === 'off') { s.soundOn = false; s.sound = 'home'; }
@@ -876,43 +877,58 @@
   // Fit the side list into its box. The top line of every card (names) is one size, as big as fits; the second
   // line (places) is 0.8 of that, shrinks to 0.65 only when it is too long, and wraps onto two lines if it is
   // longer still. Works out sizes from measured text widths, then checks the real layout once or twice.
-  function fitLegend(w, h, maxFont) {
+  // pad: fixed padding inside each name box in px ({x, y}), used on the frame (about 0.1"); otherwise it grows with the font.
+  function fitLegend(w, h, maxFont, pad) {
     const cards = [...legend.children]; if (!cards.length || w <= 0 || h <= 0) return;
     const tops = cards.map(c => c.querySelector('b')), subs = cards.map(c => c.querySelector('span'));
     subs.forEach(s => { s.style.fontSize = ''; s.classList.remove('two'); });
+    cards.forEach(c => { c.style.padding = pad ? `${pad.y}px ${pad.x}px` : ''; c.style.gridColumn = c.style.justifySelf = c.style.width = ''; });
+    const px = pad ? 2 * pad.x : 0, py = pad ? 2 * pad.y : 0;
     const keepH = legend.style.height; legend.style.height = 'auto'; legend.style.gridAutoRows = 'auto';   // measure cards at their natural height
     legend.style.gridTemplateColumns = '1fr'; legend.style.fontSize = '100px';
     const tw = tops.map(t => t.scrollWidth / 100), sw = subs.map(s => s.scrollWidth / 100 / .8);   // widths per 1px of font
+    const word = subs.map((s, i) => { const t = s.textContent.trim(), w = Math.max(...t.split(/\s+/).map(x => x.length)); return sw[i] * w / Math.max(1, t.length); });   // longest word, which can't wrap
     const c0 = cards[0], text0 = c0.lastElementChild;
-    const side = (c0.offsetWidth - text0.offsetWidth) / 100;                                 // padding, dot and gap, per 1px
+    const side = (c0.offsetWidth - text0.offsetWidth - px) / 100;                            // dot and gap (and padding unless fixed), per 1px
     const sLine = subs[0].offsetHeight / 80;                                               // one place line, per 1px of its font
-    const base = c0.offsetHeight / 100 - .8 * sLine;                                       // card height without the place line
+    const base = (c0.offsetHeight - py) / 100 - .8 * sLine;                                // card height without the place line
     const cs = getComputedStyle(legend), rg = (parseFloat(cs.rowGap) || 0) / 100, cg = (parseFloat(cs.columnGap) || 0) / 100;   // gaps are in em: per 1px of font
     legend.style.height = keepH; legend.style.gridAutoRows = '';
     const plan = (F, colW) => {   // sizes of the place lines at name size F
-      const cw = colW - side * F;
-      return sw.map(x => { let k = Math.min(.8, cw / (x * F)), lines = 1; if (k < .65) { k = .65; lines = x * k * F > cw ? 2 : 1; } return { k, lines, bad: x * k * F > cw * 1.9 }; });
+      const cw = colW - side * F - px;
+      return sw.map((x, i) => { let k = Math.min(.8, cw / (x * F)), lines = 1; if (k < .65) { k = .65; lines = x * k * F > cw ? 2 : 1; }
+        return { k, lines, bad: x * k * F > cw * 1.9 || word[i] * k * F > cw }; });
     };
     const ok = (F, cols) => {
-      const colW = (w - cg * F * (cols - 1)) / cols * .97; if (tw.some(x => (x + side) * F > colW)) return false;   // 3% to spare for rounding
+      const colW = (w - cg * F * (cols - 1)) / cols * .97; if (tw.some(x => (x + side) * F + px > colW)) return false;   // 3% to spare for rounding
       const p = plan(F, colW); if (p.some(q => q.bad)) return false;
-      const rowH = Math.max(...p.map(q => (base + q.k * q.lines * sLine) * F)), rows = Math.ceil(cards.length / cols);
+      const rowH = Math.max(...p.map(q => (base + q.k * q.lines * sLine) * F + py)), rows = Math.ceil(cards.length / cols);
       return rows * rowH + rg * F * (rows - 1) <= h;
     };
-    let best = { F: 7, cols: 1 };
+    // Biggest font wins, but a layout with a half-empty last row (e.g. 5 names in 2 columns) has to beat a
+    // full one by more than 12%, so a short odd list stays in one tidy column.
+    let best = { F: 7, cols: 1, score: 0 };
     for (let cols = 1; cols <= 3; cols++) {
       let lo = 7, hi = maxFont;
       if (!ok(lo, cols)) continue;
       for (let i = 0; i < 14; i++) { const m = (lo + hi) / 2; if (ok(m, cols)) lo = m; else hi = m; }
-      if (lo > best.F + .5) best = { F: lo, cols };
+      const score = lo * (cards.length % cols ? .88 : 1);
+      if (score > best.score + .5) best = { F: lo, cols, score };
     }
+    const lone = best.cols > 1 && cards.length % best.cols === 1 ? cards[cards.length - 1] : null;   // the odd one out: centred on its own row
     const apply = F => {
-      legend.style.gridTemplateColumns = `repeat(${best.cols}, minmax(0, 1fr))`; legend.style.fontSize = F + 'px';
-      plan(F, (w - cg * F * (best.cols - 1)) / best.cols).forEach((q, i) => { subs[i].style.fontSize = q.k + 'em'; subs[i].classList.toggle('two', q.lines > 1); });
+      legend.style.fontSize = F + 'px';
+      const colW = (w - cg * F * (best.cols - 1)) / best.cols, p = plan(F, colW);
+      p.forEach((q, i) => { subs[i].style.fontSize = q.k + 'em'; subs[i].classList.toggle('two', q.lines > 1); });
+      if (best.cols === 1) {   // one column: boxes only as wide as the longest name or place, centred
+        const need = Math.max(...tw.map(x => x * F), ...p.map((q, i) => q.lines > 1 ? 0 : sw[i] * q.k * F)) + side * F + px;
+        legend.style.gridTemplateColumns = `${Math.min(colW, need * 1.04)}px`; legend.style.justifyContent = 'center';
+      } else { legend.style.gridTemplateColumns = `repeat(${best.cols}, minmax(0, 1fr))`; legend.style.justifyContent = ''; }
+      if (lone) Object.assign(lone.style, { gridColumn: '1 / -1', justifySelf: 'center', width: colW + 'px' });
     };
     let F = best.F; apply(F);
     const cut = () => legend.scrollHeight > h + 1 || tops.some(t => t.scrollWidth > t.clientWidth + 1) ||
-      subs.some(s => s.classList.contains('two') ? s.scrollHeight > s.clientHeight + 1 : s.scrollWidth > s.clientWidth + 1);
+      subs.some(s => s.scrollWidth > s.clientWidth + 1 || (s.classList.contains('two') && s.scrollHeight > s.clientHeight + 1));
     for (let i = 0; i < 10 && F > 7 && cut(); i++) { F *= .95; apply(F); }
   }
   function applyLayout() {
@@ -920,7 +936,7 @@
     html.classList.toggle('framefit', frame); html.classList.toggle('guide', frame && !!S.fGuide);
     const fb = document.getElementById('frameBox'); if (fb) fb.style.display = frame ? '' : 'none';
     for (const k of ['left', 'top', 'width', 'height']) { box.style[k] = ''; legend.style[k] = ''; }
-    legend.style.fontSize = ''; legend.style.gridTemplateColumns = '';
+    legend.style.fontSize = ''; legend.style.gridTemplateColumns = ''; legend.style.justifyContent = '';
     const wrap = document.querySelector('.wrap'), W = wrap.clientWidth, H = wrap.clientHeight, turned = shownRotate() === 'cw' || shownRotate() === 'ccw';
     if (!frame) {
       if (S.legendPos === 'off' || !legend.children.length) return;
@@ -932,12 +948,13 @@
     // Frame positions are given for the screen held wide; turn them to match the screen direction.
     const LW = turned ? H : W, LH = turned ? W : H, P = (v, d) => (Number(S[v]) || FRAME_DEFAULTS[v] || d) / 100;
     const map = (fx, fy) => shownRotate() === 'cw' ? [1 - fy, fx] : shownRotate() === 'ccw' ? [fy, 1 - fx] : [fx, fy];
-    const ds = P('fDial', 100.87) * LH, [dx, dy] = map(P('fDialX', 67.79), P('fDialY', 50));
+    const ds = P('fDial', 87.2) * LH, [dx, dy] = map(P('fDialX', 72.47), P('fDialY', 54.13));
     Object.assign(box.style, { width: ds + 'px', height: ds + 'px', left: (dx * W - ds / 2) + 'px', top: (dy * H - ds / 2) + 'px' });
-    let nw = P('fNamesW', 31.51) * LW, nh = P('fNamesH', 55.72) * LH; if (turned) [nw, nh] = [nh, nw];
-    const [nx, ny] = map(P('fNamesX', 17.19), P('fNamesY', 50));
+    let nw = P('fNamesW', 34.11) * LW, nh = P('fNamesH', 60.31) * LH; if (turned) [nw, nh] = [nh, nw];
+    const [nx, ny] = map(P('fNamesX', 19.28), P('fNamesY', 54.13));
     Object.assign(legend.style, { width: nw + 'px', height: nh + 'px', left: (nx * W - nw / 2) + 'px', top: (ny * H - nh / 2) + 'px' });
-    fitLegend(nw, nh, 60);
+    const ppi = LW / (Number(S.fScrW) || FRAME_DEFAULTS.fScrW);      // screen pixels per inch on the frame
+    fitLegend(nw, nh, 60, { x: .1 * ppi, y: .06 * ppi });
   }
 
   function drawDial(slots) {
