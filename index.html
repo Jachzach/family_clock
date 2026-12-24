@@ -28,6 +28,7 @@
   .wrap.list-left { flex-direction: row-reverse; }
   html.port .wrap.list-left { flex-direction: column-reverse; }
   html.lite svg#clock, html.lite svg#clock *, html.lite svg#clockTop, html.lite svg#clockTop * { filter: none !important; }
+  html.port .when-wide, html:not(.port) .when-tall { display: none; }   /* list position reads Right/Left on wide screens, Below/Above on tall ones */
   html.port .legend { grid-template-columns: repeat(2, minmax(0, 1fr)); min-width: 0; width: min(99vmin, 100%); font-size: clamp(13px, 2.4vmin, 20px); }
   /* "fit to wooden frame": dial and names placed exactly behind the windows */
   html.framefit .wrap { display: block; position: relative; padding: 0; }
@@ -275,8 +276,8 @@
         <label>Side list of people</label>
         <p class="hint frame-only-note" id="legendNote">In Maximize view the clock and names sit in the frame's windows: choose which window the clock is in under Screen → Fit to the wooden frame.</p>
         <div class="choices three" data-key="legendPos">
-          <button data-v="right">Right</button>
-          <button data-v="left">Left</button>
+          <button data-v="right"><span class="when-wide">Right</span><span class="when-tall">Below the clock</span></button>
+          <button data-v="left"><span class="when-wide">Left</span><span class="when-tall">Above the clock</span></button>
           <button data-v="off">Hide<small>dial only</small></button>
         </div>
         <label>Side list shows</label>
@@ -1334,6 +1335,7 @@
     const place = String(p.place || ''), det = String(p.detail || '');
     const full = !det ? place : (det.toLowerCase().includes(place.toLowerCase()) ? det : `${place} · ${det}`);
     if (!det || S.shortHomes === false) return full;
+    if (!/['’]s\b|&|\+|\band\b/i.test(det)) return full;   // only someone's home ("Maddie & Zach's") gets initials, not a state or country
     const esc = place.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
     const rest = (place ? det.replace(new RegExp(esc, 'ig'), ' ') : det).replace(/\bvisiting\b|·|['’]s\b/ig, ' ');
     const names = rest.split(/\s*(?:&|\+|,|\band\b)\s*/i).map(s => s.trim()).filter(Boolean);
