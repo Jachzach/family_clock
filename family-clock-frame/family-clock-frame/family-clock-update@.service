@@ -1,0 +1,12 @@
+[Unit]
+Description=Family clock software update (%i)
+Before=family-clock-kiosk.service family-clock-settings.service
+After=local-fs.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/family-clock-update %i
+# runs as its own service, so it keeps going while the installer restarts the settings page
+
+[Install]
+WantedBy=multi-user.target

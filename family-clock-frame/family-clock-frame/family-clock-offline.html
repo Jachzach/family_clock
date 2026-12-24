@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Family clock: no internet</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #0b0e1e; color: #f3e3b0; font-family: "DejaVu Sans", sans-serif; overflow: hidden; }
+  html.cw body, html.ccw body { position: fixed; top: 0; left: 0; width: 100vh; height: 100vw; transform-origin: top left; }
+  html.cw body { transform: translateY(100vh) rotate(-90deg); }
+  html.ccw body { transform: translateX(100vw) rotate(90deg); }
+  #m { position: absolute; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; gap: .7em; }
+  h1 { margin: 0; font-size: 1.5em; }
+  p { margin: 0; line-height: 1.35; }
+  b { color: #fff; }
+</style>
+</head>
+<body>
+<div id="m"></div>
+<script>
+// Shown by the frame when it can't reach the internet. Placed inside the dial window so it can be read through the wood.
+const q = {};
+location.hash.slice(1).split('&').forEach(p => { const i = p.indexOf('='); if (i > 0) { try { q[p.slice(0, i)] = decodeURIComponent(p.slice(i + 1)); } catch (e) {} } });
+const turned = q.rotate === 'cw' || q.rotate === 'ccw';
+if (turned) document.documentElement.classList.add(q.rotate);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const m = document.getElementById('m');
+m.innerHTML = q.wifi
+  ? `<h1>Can't reach the internet</h1><p>Connected to the Wi-Fi <b>${esc(q.wifi)}</b>, but the internet isn't working.</p><p>The clock keeps trying and comes back on its own.</p>`
+  : `<h1>Set up Wi-Fi for the clock</h1>
+     <p>1. On your phone, open <b>Settings → Wi-Fi</b> and join <b>${esc(q.hotspot || 'family-clock-setup')}</b>.</p>
+     <p>2. Its password is on the label on the back of the frame.</p>
+     <p>3. A page opens. Tap your home Wi-Fi and type its password.</p>
+     <p>The clock comes back by itself in about a minute.</p>`;
+function place() {
+  const W = document.body.clientWidth, H = document.body.clientHeight, LW = turned ? H : W, LH = turned ? W : H;
+  const frame = q.layout === 'frame', P = (k, d) => (Number(q[k]) || d) / 100;
+  const d = frame ? Math.min(P('fDial', 100) * LH * .72, LH * .95) : Math.min(W, H) * .8;   // a square inside the round dial window
+  let fx = frame ? P('fDialX', 28.5) : .5, fy = frame ? P('fDialY', 50) : .5;
+  if (q.rotate === 'cw') [fx, fy] = [1 - fy, fx]; else if (q.rotate === 'ccw') [fx, fy] = [fy, 1 - fx];
+  Object.assign(m.style, { width: d + 'px', height: d + 'px', left: (fx * W - d / 2) + 'px', top: (fy * H - d / 2) + 'px', fontSize: (d / 17) + 'px' });
+}
+place(); addEventListener('resize', place);
+</script>
+</body>
+</html>

@@ -1,0 +1,7 @@
+#!/bin/sh
+# NetworkManager hook: when the frame joins a Wi-Fi network, copy the saved networks onto the SD card,
+# so they survive a restart while SD card protection is on. Does nothing when protection is off.
+[ "$2" = up ] || exit 0
+[ "$(nmcli -g 802-11-wireless.mode connection show "$CONNECTION_UUID" 2>/dev/null)" = ap ] && exit 0   # the setup hotspot itself
+/usr/local/bin/family-clock-protect keep wifi >/dev/null 2>&1 || logger -t family-clock "could not keep the Wi-Fi network on the SD card"
+exit 0
