@@ -1,0 +1,14 @@
+[Unit]
+Description=Family clock frame settings page (port 8080)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=family-clock
+ExecStart=/usr/bin/python3 /usr/local/bin/family-clock-settings.py
+Restart=always
+RestartSec=5
+PrivateTmp=yes
+
+[Install]
+WantedBy=multi-user.target

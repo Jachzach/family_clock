@@ -1,0 +1,73 @@
+# Family clock frame release: one button that numbers, zips and publishes a new frame software version.
+#
+# Lives in the repo at:  .github/workflows/family-clock-frame-release.yml
+# (GitHub only runs workflow files from the .github/workflows folder; the file name itself can be anything.)
+#
+# To publish: GitHub -> Actions -> "Family clock frame release" -> Run workflow, pick how big the change is,
+# write a line about what changed, and press Run. It then:
+#   1. raises the number in family-clock-frame/VERSION (1.1 -> 1.2 for a normal update)
+#   2. commits that and tags the commit (v1.2)
+#   3. zips the family-clock-frame folder and publishes it as release "Frame v1.2"
+# Frames show the update note within a day, and the settings page offers it right away.
+name: Family clock frame release
+
+on:
+  workflow_dispatch:
+    inputs:
+      size:
+        description: 'How big is this update?'
+        type: choice
+        options: ['normal (1.1 -> 1.2)', 'small fix (1.1 -> 1.1.1)', 'big change (1.1 -> 2.0)']
+        default: 'normal (1.1 -> 1.2)'
+      notes:
+        description: 'What changed (shown on the frame settings page)'
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check no filled-in settings slipped in
+        run: |
+          if grep -nE '^(CLOCK_PASSWORD|HOTSPOT_PASSWORD|SETUP_CODE)=[^<]' family-clock-frame/family-clock.conf; then
+            echo "family-clock.conf has real values in it. Put the <placeholders> back before releasing."
+            exit 1
+          fi
+
+      - name: Work out the new version number
+        id: ver
+        env:
+          SIZE: ${{ inputs.size }}
+        run: |
+          old="$(tr -d '[:space:]' < family-clock-frame/VERSION)"
+          IFS=. read -r a b c <<< "$old"; a=${a:-0}; b=${b:-0}; c=${c:-0}
+          case "$SIZE" in
+            small*) new="$a.$b.$((c + 1))" ;;
+            big*)   new="$((a + 1)).0" ;;
+            *)      new="$a.$((b + 1))" ;;
+          esac
+          echo "$new" > family-clock-frame/VERSION
+          echo "new=$new" >> "$GITHUB_OUTPUT"
+          echo "Version $old -> $new"
+
+      - name: Commit the new number and tag it
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -am "Frame v${{ steps.ver.outputs.new }}"
+          git tag "v${{ steps.ver.outputs.new }}"
+          git push origin HEAD "v${{ steps.ver.outputs.new }}"
+
+      - name: Zip and publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NOTES: ${{ inputs.notes }}
+        run: |
+          zip -r family-clock-frame.zip family-clock-frame -x '*.DS_Store'
+          gh release create "v${{ steps.ver.outputs.new }}" family-clock-frame.zip \
+            --title "Frame v${{ steps.ver.outputs.new }}" --notes "$NOTES"
