@@ -1,0 +1,774 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<MillMageProject AppVersion="0.9.02" DeviceName="Sainsmart Genmitsu PROVerXL 4030 Series" WpBaseDevice="Sainsmart Genmitsu PROVerXL 4030 Series" FormatVersion="1" MaterialHeight="0" MirrorX="False" MirrorY="False" AskForSendName="True" CurrentPage="0" Page0Name="Page 1">
+    <Thumbnail Source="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"/>
+    <CNCProjectSetup>
+        <SafeZ Value="6.35"/>
+        <RetractZ Value="5.08"/>
+        <UseRetractZ Value="1"/>
+        <PocketLift Value="5.08"/>
+        <MaxDepth Value="19.304"/>
+        <StockWidth Value="438.15"/>
+        <StockHeight Value="260.35"/>
+        <ProjectOrigin Value="2"/>
+        <ProjUnits Value="0"/>
+        <Z_Zero Value="0"/>
+        <LastPreviewTexture Value="WoodBirchPeeled.jpg"/>
+        <SimQuality Value="1"/>
+    </CNCProjectSetup>
+    <VariableText>
+        <Start Value="0"/>
+        <End Value="999"/>
+        <Current Value="0"/>
+        <Increment Value="1"/>
+        <AutoAdvance Value="0"/>
+    </VariableText>
+    <UIPrefs>
+        <Optimize_ByLayer Value="0"/>
+        <Optimize_ByGroup Value="-1"/>
+        <Optimize_ByPriority Value="1"/>
+        <Optimize_WhichDirection Value="0"/>
+        <Optimize_InnerToOuter Value="1"/>
+        <Optimize_ByDirection Value="0"/>
+        <Optimize_ReduceTravel Value="1"/>
+        <Optimize_HideBacklash Value="0"/>
+        <Optimize_ReduceDirChanges Value="0"/>
+        <Optimize_ChooseCorners Value="0"/>
+        <Optimize_AllowReverse Value="1"/>
+        <Optimize_RemoveOverlaps Value="0"/>
+        <Optimize_OptimalEntryPoint Value="0"/>
+        <Optimize_OverlapDist Value="0.025"/>
+    </UIPrefs>
+    <Layer>
+        <index Value="0"/>
+        <color r="0" g="0" b="0"/>
+        <name Value="C00"/>
+        <hide Value="0"/>
+        <fade Value="0"/>
+        <type Value="1"/>
+    </Layer>
+    <Layer>
+        <index Value="1"/>
+        <color r="0" g="0" b="255"/>
+        <name Value="C01"/>
+        <hide Value="0"/>
+        <fade Value="0"/>
+        <type Value="1"/>
+    </Layer>
+    <Layer>
+        <index Value="2"/>
+        <color r="255" g="0" b="0"/>
+        <name Value="C02"/>
+        <hide Value="0"/>
+        <fade Value="0"/>
+        <type Value="1"/>
+    </Layer>
+    <Layer>
+        <index Value="5"/>
+        <color r="255" g="128" b="0"/>
+        <name Value="C05"/>
+        <hide Value="0"/>
+        <fade Value="0"/>
+        <type Value="1"/>
+    </Layer>
+    <Layer>
+        <index Value="7"/>
+        <color r="255" g="0" b="255"/>
+        <name Value="C07"/>
+        <hide Value="0"/>
+        <fade Value="0"/>
+        <type Value="1"/>
+    </Layer>
+    <Layer>
+        <index Value="11"/>
+        <color r="0" g="160" b="0"/>
+        <name Value="C11"/>
+        <hide Value="0"/>
+        <fade Value="0"/>
+        <type Value="1"/>
+    </Layer>
+    <Layer>
+        <index Value="12"/>
+        <color r="160" g="160" b="0"/>
+        <name Value="C12"/>
+        <hide Value="0"/>
+        <fade Value="0"/>
+        <type Value="1"/>
+    </Layer>
+    <Layer>
+        <index Value="14"/>
+        <color r="0" g="160" b="255"/>
+        <name Value="C14"/>
+        <hide Value="0"/>
+        <fade Value="0"/>
+        <type Value="1"/>
+    </Layer>
+    <Layer>
+        <index Value="15"/>
+        <color r="160" g="0" b="160"/>
+        <name Value="C15"/>
+        <hide Value="0"/>
+        <fade Value="0"/>
+        <type Value="1"/>
+    </Layer>
+    <Layer>
+        <index Value="16"/>
+        <color r="128" g="128" b="128"/>
+        <name Value="C16"/>
+        <hide Value="0"/>
+        <fade Value="0"/>
+        <type Value="1"/>
+    </Layer>
+    <Layer>
+        <index Value="26"/>
+        <color r="180" g="90" b="0"/>
+        <name Value="C26"/>
+        <hide Value="0"/>
+        <fade Value="0"/>
+        <type Value="1"/>
+    </Layer>
+    <Shape Type="Path" OpIndex="0" LayerIndex="0" VertID="4" PrimID="20">
+        <XForm>1 0 0 1 6.1000061 253.75</XForm>
+        <VertList>V432.04999 -253.75c0x1c1x1V-6.0999999 -253.75c0x1c1x1V-6.0999999 6.5999999c0x1c1x1V432.04999 6.5999999c0x1c1x1</VertList>
+        <PrimList>LineClosed</PrimList>
+    </Shape>
+    <Shape Type="Path" OpIndex="1" LayerIndex="26" VertID="121" PrimID="20">
+        <XForm>1 0 0 1 6.1000061 253.75</XForm>
+        <VertList>V425.69998 -247.39999c0x1c1x1V0.25 -247.39999c0x1c1x1V0.25 0.25c0x1c1x1V425.69998 0.25c0x1c1x1</VertList>
+    </Shape>
+    <Shape Type="Path" OpIndex="2" LayerIndex="1" VertID="117" PrimID="32">
+        <XForm>1 0 0 1 6.1000061 253.75</XForm>
+        <VertList>V382.04248 -237.875c0x1c1x1V20.09248 -237.875c0x1c1x1V20.09248 -223.10999c0x1c1x1V9.6175203 -223.10999c0x1c1x1V9.6175203 -160.88252c0x1c1x1V20.09248 -160.88252c0x1c1x1V20.09248 -9.2749996c0x1c1x1V382.04248 -9.2749996c0x1c1x1V382.04248 -50.549999c0x1c1x1V406.81003 -75.314995c0x1c1x1V406.81003 -214.21997c0x1c1x1V382.04248 -214.21997c0x1c1x1</VertList>
+        <PrimList>LineClosed</PrimList>
+    </Shape>
+    <Shape Type="Path" OpIndex="3" LayerIndex="5" VertID="84" PrimID="20">
+        <XForm>1 0 0 1 6.1000061 253.75</XForm>
+        <VertList>V382.04248 -237.875c0x1c1x1V20.09248 -237.875c0x1c1x1V20.09248 -9.2749996c0x1c1x1V382.04248 -9.2749996c0x1c1x1</VertList>
+    </Shape>
+    <Shape Type="Path" OpIndex="4" LayerIndex="5" VertID="21" PrimID="20">
+        <XForm>1 0 0 1 6.1000061 253.75</XForm>
+        <VertList>V372.35999 -212.44452c0x1c1x1V29.7775 -212.44452c0x1c1x1V29.7775 -18.70348c0x1c1x1V372.35999 -18.70348c0x1c1x1</VertList>
+    </Shape>
+    <Shape Type="Path" OpIndex="5" LayerIndex="2" VertID="172" PrimID="14">
+        <XForm>1 0 0 1 6.1000061 253.75</XForm>
+        <VertList>V42.826748 -123.575c0x42.817039c0y-152.60867c1x42.817036c1y-94.541336V83.443031 -193.96069c0x108.5853c0y-208.48033c1x58.300743c1y-179.44106V164.70697 -193.96069c0x189.84926c0y-179.44107c1x139.56468c1y-208.48033V205.32324 -123.575c0x205.33298c0y-94.541321c1x205.33295c1y-152.60867V164.70697 -53.189308c0x139.56468c0y-38.669662c1x189.84926c1y-67.708946V83.443016 -53.189308c0x58.300739c0y-67.708954c1x108.5853c1y-38.669662</VertList>
+        <PrimList>B0 1B1 2B2 3B3 4B4 5B5 0</PrimList>
+    </Shape>
+    <Shape Type="Path" OpIndex="6" LayerIndex="2" VertID="27" PrimID="20">
+        <XForm>1 0 0 1 6.1000061 253.75</XForm>
+        <VertList>V247.89999 -181.995c0x1c1x1V247.89999 -65.154999c0x1c1x1V364.73999 -65.154999c0x1c1x1V364.73999 -181.995c0x1c1x1</VertList>
+    </Shape>
+    <Shape Type="Path" OpIndex="7" LayerIndex="14" VertID="42" PrimID="20">
+        <XForm>1 0 0 1 6.1000061 253.75</XForm>
+        <VertList>V397.91748 -252.48c0x1c1x1V381.25 -252.48c0x1c1x1V381.25 -212.95251c0x1c1x1V397.91748 -212.95251c0x1c1x1</VertList>
+    </Shape>
+    <Shape Type="Path" OpIndex="8" LayerIndex="7" VertID="61" PrimID="20">
+        <XForm>1 0 0 1 6.1000061 253.75</XForm>
+        <VertList>V416.17499 -214.21997c0x1c1x1V405.53748 -214.21997c0x1c1x1V405.53748 -74.044998c0x1c1x1V416.17499 -84.682518c0x1c1x1</VertList>
+    </Shape>
+    <Shape Type="Path" OpIndex="9" LayerIndex="7" VertID="2" PrimID="20">
+        <XForm>1 0 0 1 6.1000061 253.75</XForm>
+        <VertList>V430.78 -212.95251c0x1c1x1V414.905 -212.95251c0x1c1x1V414.905 -200.24998c0x1c1x1V430.78 -200.24998c0x1c1x1</VertList>
+    </Shape>
+    <Shape Type="Path" OpIndex="10" LayerIndex="12" VertID="81" PrimID="26">
+        <XForm>1 0 0 1 6.1000061 253.75</XForm>
+        <VertList>V412.34973 -15.371c0x1c1x1V412.46658 -14.48454c0x1c1x1V412.80695 -13.6565c0x1c1x1V413.35306 -12.9453c0x1c1x1V414.06171 -12.40174c0x1c1x1V414.88974 -12.05884c0x1c1x1V415.77621 -11.941999c0x1c1x1V416.66522 -12.05884c0x1c1x1V417.49329 -12.40174c0x1c1x1V418.2019 -12.9453c0x1c1x1V418.74799 -13.6565c0x1c1x1V419.08838 -14.48454c0x1c1x1V419.20523 -15.371c0x1c1x1V419.20523 -19.434999c0x1c1x1V419.08838 -20.321459c0x1c1x1V418.74799 -21.1495c0x1c1x1V418.2019 -21.860701c0x1c1x1V417.49329 -22.404261c0x1c1x1V416.66522 -22.74716c0x1c1x1V415.77621 -22.864c0x1c1x1V414.88974 -22.74716c0x1c1x1V414.06171 -22.404261c0x1c1x1V413.35306 -21.860701c0x1c1x1V412.80695 -21.1495c0x1c1x1V412.46658 -20.321459c0x1c1x1V412.34973 -19.434999c0x1c1x1</VertList>
+        <PrimList>LineClosed</PrimList>
+    </Shape>
+    <Shape Type="Path" OpIndex="11" LayerIndex="11" VertID="45" PrimID="26">
+        <XForm>1 0 0 1 6.1000061 253.75</XForm>
+        <VertList>V6.7447796 -15.371c0x1c1x1V6.8616199 -14.48454c0x1c1x1V7.2019796 -13.6565c0x1c1x1V7.7480798 -12.9453c0x1c1x1V8.45928 -12.40174c0x1c1x1V9.2847795 -12.05884c0x1c1x1V10.17124 -11.941999c0x1c1x1V11.06024 -12.05884c0x1c1x1V11.885739 -12.40174c0x1c1x1V12.596939 -12.9453c0x1c1x1V13.14304 -13.6565c0x1c1x1V13.4834 -14.48454c0x1c1x1V13.60024 -15.371c0x1c1x1V13.60024 -19.434999c0x1c1x1V13.4834 -20.321459c0x1c1x1V13.14304 -21.1495c0x1c1x1V12.596939 -21.860701c0x1c1x1V11.885739 -22.404261c0x1c1x1V11.06024 -22.74716c0x1c1x1V10.17124 -22.864c0x1c1x1V9.2847795 -22.74716c0x1c1x1V8.45928 -22.404261c0x1c1x1V7.7480798 -21.860701c0x1c1x1V7.2019796 -21.1495c0x1c1x1V6.8616199 -20.321459c0x1c1x1V6.7447796 -19.434999c0x1c1x1</VertList>
+    </Shape>
+    <Shape Type="Path" OpIndex="12" LayerIndex="11" VertID="26" PrimID="26">
+        <XForm>1 0 0 1 6.1000061 253.75</XForm>
+        <VertList>V8.1570206 -40.644001c0x1c1x1V7.2680202 -40.527157c0x1c1x1V6.4425197 -40.184258c0x1c1x1V5.7313199 -39.640701c0x1c1x1V5.1852198 -38.929501c0x1c1x1V4.8448596 -38.10146c0x1c1x1V4.7280202 -37.215c0x1c1x1V4.8448596 -36.328537c0x1c1x1V5.1852198 -35.5005c0x1c1x1V5.7313199 -34.789299c0x1c1x1V6.4425197 -34.245743c0x1c1x1V7.2680202 -33.90284c0x1c1x1V8.1570206 -33.785999c0x1c1x1V12.22102 -33.785999c0x1c1x1V13.10748 -33.90284c0x1c1x1V13.93552 -34.245743c0x1c1x1V14.644179 -34.789299c0x1c1x1V15.190279 -35.5005c0x1c1x1V15.53064 -36.328537c0x1c1x1V15.65002 -37.215c0x1c1x1V15.53064 -38.10146c0x1c1x1V15.190279 -38.929501c0x1c1x1V14.644179 -39.640701c0x1c1x1V13.93552 -40.184258c0x1c1x1V13.10748 -40.527157c0x1c1x1V12.22102 -40.644001c0x1c1x1</VertList>
+    </Shape>
+    <Shape Type="Path" OpIndex="13" LayerIndex="11" VertID="163" PrimID="26">
+        <XForm>1 0 0 1 6.1000061 253.75</XForm>
+        <VertList>V8.1570206 -236.22401c0x1c1x1V7.2680202 -236.10715c0x1c1x1V6.4425197 -235.76425c0x1c1x1V5.7313199 -235.2207c0x1c1x1V5.1852198 -234.50951c0x1c1x1V4.8448596 -233.68146c0x1c1x1V4.7280202 -232.795c0x1c1x1V4.8448596 -231.90852c0x1c1x1V5.1852198 -231.08051c0x1c1x1V5.7313199 -230.36931c0x1c1x1V6.4425197 -229.82573c0x1c1x1V7.2680202 -229.48282c0x1c1x1V8.1570206 -229.366c0x1c1x1V12.22102 -229.366c0x1c1x1V13.10748 -229.48282c0x1c1x1V13.93552 -229.82573c0x1c1x1V14.644179 -230.36931c0x1c1x1V15.190279 -231.08051c0x1c1x1V15.53064 -231.90852c0x1c1x1V15.65002 -232.795c0x1c1x1V15.53064 -233.68146c0x1c1x1V15.190279 -234.50951c0x1c1x1V14.644179 -235.2207c0x1c1x1V13.93552 -235.76425c0x1c1x1V13.10748 -236.10715c0x1c1x1V12.22102 -236.22401c0x1c1x1</VertList>
+    </Shape>
+    <Shape Type="Path" OpIndex="14" LayerIndex="11" VertID="197" PrimID="26">
+        <XForm>1 0 0 1 6.1000061 253.75</XForm>
+        <VertList>V8.1570206 -139.70401c0x1c1x1V7.2680202 -139.58716c0x1c1x1V6.4425197 -139.24426c0x1c1x1V5.7313199 -138.7007c0x1c1x1V5.1852198 -137.9895c0x1c1x1V4.8448596 -137.16147c0x1c1x1V4.7280202 -136.27499c0x1c1x1V4.8448596 -135.38853c0x1c1x1V5.1852198 -134.5605c0x1c1x1V5.7313199 -133.8493c0x1c1x1V6.4425197 -133.30574c0x1c1x1V7.2680202 -132.96283c0x1c1x1V8.1570206 -132.84599c0x1c1x1V12.22102 -132.84599c0x1c1x1V13.10748 -132.96283c0x1c1x1V13.93552 -133.30574c0x1c1x1V14.644179 -133.8493c0x1c1x1V15.190279 -134.5605c0x1c1x1V15.53064 -135.38853c0x1c1x1V15.65002 -136.27499c0x1c1x1V15.53064 -137.16147c0x1c1x1V15.190279 -137.9895c0x1c1x1V14.644179 -138.7007c0x1c1x1V13.93552 -139.24426c0x1c1x1V13.10748 -139.58716c0x1c1x1V12.22102 -139.70401c0x1c1x1</VertList>
+    </Shape>
+    <Operation type="Pocket" Shapes="8">
+        <ToolDef>
+            <name Value="1/4&quot; Up Spiral"/>
+            <type Value="End Mill"/>
+            <vendor Value="Diablo"/>
+            <index Value="1"/>
+            <diameter Value="6.3499999046325684"/>
+            <length Value="25.3999996185302734"/>
+            <fluteCount Value="2"/>
+            <feedRate Value="21.1666660308837891"/>
+            <plungeRate Value="6.3499999046325684"/>
+            <rampRate Value="10.5833330154418945"/>
+            <rampAngle Value="10.0000000000000000"/>
+            <spindleSpeed Value="10000.0000000000000000"/>
+            <includedAngle Value="0.0000000000000000"/>
+            <radius Value="0.0000000000000000"/>
+            <tipLength Value="0.0000000000000000"/>
+            <tipDiameter Value="0.0000000000000000"/>
+            <passDepth Value="2.0319998264312744"/>
+            <stepOver Value="2.5399999618530273"/>
+            <metricTool Value="0"/>
+            <category Value="Personal Bits"/>
+            <toolspecurl Value=""/>
+            <notes Value="for a clean bottom edge&#10;spiral is clockwise looking at cutting end"/>
+            <guid Value="{c3148c4e-f5b7-41a4-b773-a615c3ebe8a1}"/>
+        </ToolDef>
+        <coolant Value="0"/>
+        <cutDirection Value="1"/>
+        <doOutput Value="0"/>
+        <feedRate Value="21.1667"/>
+        <finalDepth Value="15.621"/>
+        <halfCircle Value="0"/>
+        <name Value="Pocket (pink)"/>
+        <paintColor r="255" g="255" b="255"/>
+        <passDepth Value="1.524"/>
+        <plungeRate Value="6.35"/>
+        <rampAngle Value="10"/>
+        <rampRate Value="10.5833"/>
+        <spindleSpeed Value="10000"/>
+        <stepOver Value="2.54"/>
+        <trochoidDiameter Value="1.00076"/>
+        <trochoidStepSize Value="0.50038"/>
+        <vacuum Value="0"/>
+    </Operation>
+    <Operation type="Pocket" Shapes="9">
+        <ToolDef>
+            <name Value="1/4&quot; Up Spiral"/>
+            <type Value="End Mill"/>
+            <vendor Value="Diablo"/>
+            <index Value="1"/>
+            <diameter Value="6.3499999046325684"/>
+            <length Value="25.3999996185302734"/>
+            <fluteCount Value="2"/>
+            <feedRate Value="21.1666660308837891"/>
+            <plungeRate Value="6.3499999046325684"/>
+            <rampRate Value="10.5833330154418945"/>
+            <rampAngle Value="10.0000000000000000"/>
+            <spindleSpeed Value="10000.0000000000000000"/>
+            <includedAngle Value="0.0000000000000000"/>
+            <radius Value="0.0000000000000000"/>
+            <tipLength Value="0.0000000000000000"/>
+            <tipDiameter Value="0.0000000000000000"/>
+            <passDepth Value="2.0319998264312744"/>
+            <stepOver Value="2.5399999618530273"/>
+            <metricTool Value="0"/>
+            <category Value="Personal Bits"/>
+            <toolspecurl Value=""/>
+            <notes Value="for a clean bottom edge&#10;spiral is clockwise looking at cutting end"/>
+            <guid Value="{5e09d044-9a09-46bf-803b-bafd1ba4f18b}"/>
+        </ToolDef>
+        <coolant Value="0"/>
+        <cutDirection Value="1"/>
+        <doOutput Value="0"/>
+        <feedRate Value="21.1667"/>
+        <finalDepth Value="12.192"/>
+        <halfCircle Value="0"/>
+        <name Value="Pocket (pink 2)"/>
+        <paintColor r="255" g="255" b="255"/>
+        <passDepth Value="1.524"/>
+        <plungeRate Value="6.35"/>
+        <rampAngle Value="10"/>
+        <rampRate Value="10.5833"/>
+        <spindleSpeed Value="10000"/>
+        <stepOver Value="2.54"/>
+        <trochoidDiameter Value="1.00076"/>
+        <trochoidStepSize Value="0.50038"/>
+        <vacuum Value="0"/>
+    </Operation>
+    <Operation type="Pocket" Shapes="9">
+        <ToolDef>
+            <name Value="1/4&quot; Up Spiral"/>
+            <type Value="End Mill"/>
+            <vendor Value="Diablo"/>
+            <index Value="1"/>
+            <diameter Value="6.3499999046325684"/>
+            <length Value="25.3999996185302734"/>
+            <fluteCount Value="2"/>
+            <feedRate Value="21.1666660308837891"/>
+            <plungeRate Value="6.3499999046325684"/>
+            <rampRate Value="10.5833330154418945"/>
+            <rampAngle Value="10.0000000000000000"/>
+            <spindleSpeed Value="10000.0000000000000000"/>
+            <includedAngle Value="0.0000000000000000"/>
+            <radius Value="0.0000000000000000"/>
+            <tipLength Value="0.0000000000000000"/>
+            <tipDiameter Value="0.0000000000000000"/>
+            <passDepth Value="2.0319998264312744"/>
+            <stepOver Value="2.5399999618530273"/>
+            <metricTool Value="0"/>
+            <category Value="Personal Bits"/>
+            <toolspecurl Value=""/>
+            <notes Value="for a clean bottom edge&#10;spiral is clockwise looking at cutting end"/>
+            <guid Value="{5e09d044-9a09-46bf-803b-bafd1ba4f18b}"/>
+        </ToolDef>
+        <coolant Value="0"/>
+        <cutDirection Value="1"/>
+        <doOutput Value="0"/>
+        <feedRate Value="10.5833"/>
+        <finalDepth Value="14.732"/>
+        <halfCircle Value="0"/>
+        <name Value="Pocket (pink 2) slow"/>
+        <paintColor r="255" g="255" b="255"/>
+        <passDepth Value="0.762"/>
+        <plungeRate Value="3.175"/>
+        <rampAngle Value="10"/>
+        <rampRate Value="5.29167"/>
+        <spindleSpeed Value="10000"/>
+        <startDepth Value="12.192"/>
+        <stepOver Value="2.54"/>
+        <trochoidDiameter Value="1.00076"/>
+        <trochoidStepSize Value="0.50038"/>
+        <vacuum Value="0"/>
+    </Operation>
+    <Operation type="Pocket" Shapes="10">
+        <ToolDef>
+            <name Value="1/4&quot; Up Spiral"/>
+            <type Value="End Mill"/>
+            <vendor Value="Diablo"/>
+            <index Value="1"/>
+            <diameter Value="6.3499999046325684"/>
+            <length Value="25.3999996185302734"/>
+            <fluteCount Value="2"/>
+            <feedRate Value="21.1666660308837891"/>
+            <plungeRate Value="6.3499999046325684"/>
+            <rampRate Value="10.5833330154418945"/>
+            <rampAngle Value="10.0000000000000000"/>
+            <spindleSpeed Value="10000.0000000000000000"/>
+            <includedAngle Value="0.0000000000000000"/>
+            <radius Value="0.0000000000000000"/>
+            <tipLength Value="0.0000000000000000"/>
+            <tipDiameter Value="0.0000000000000000"/>
+            <passDepth Value="2.0319998264312744"/>
+            <stepOver Value="2.5399999618530273"/>
+            <metricTool Value="0"/>
+            <category Value="Personal Bits"/>
+            <toolspecurl Value=""/>
+            <notes Value="for a clean bottom edge&#10;spiral is clockwise looking at cutting end"/>
+            <guid Value="{bf36850d-201e-4778-9d5d-39d5ed9fdcce}"/>
+        </ToolDef>
+        <coolant Value="0"/>
+        <cutDirection Value="1"/>
+        <doOutput Value="0"/>
+        <feedRate Value="21.1667"/>
+        <finalDepth Value="5.08"/>
+        <halfCircle Value="0"/>
+        <name Value="Pocket (mustard)"/>
+        <paintColor r="255" g="255" b="255"/>
+        <passDepth Value="1.524"/>
+        <plungeRate Value="6.35"/>
+        <rampAngle Value="10"/>
+        <rampRate Value="10.5833"/>
+        <spindleSpeed Value="10000"/>
+        <stepOver Value="2.54"/>
+        <trochoidDiameter Value="1.00076"/>
+        <trochoidStepSize Value="0.50038"/>
+        <vacuum Value="0"/>
+    </Operation>
+    <Operation type="Pocket" Shapes="2">
+        <ToolDef>
+            <name Value="1&quot; Flatening Bit"/>
+            <type Value="End Mill"/>
+            <vendor Value="BINSTAK"/>
+            <index Value="0"/>
+            <diameter Value="25.3999996185302734"/>
+            <length Value="6.3499999046325684"/>
+            <fluteCount Value="3"/>
+            <feedRate Value="25.3999996185302734"/>
+            <plungeRate Value="4.2333331108093262"/>
+            <rampRate Value="8.4666662216186523"/>
+            <rampAngle Value="22.5000000000000000"/>
+            <spindleSpeed Value="10000.0000000000000000"/>
+            <includedAngle Value="0.0000000000000000"/>
+            <radius Value="0.0000000000000000"/>
+            <tipLength Value="0.0000000000000000"/>
+            <tipDiameter Value="0.0000000000000000"/>
+            <passDepth Value="1.2699999809265137"/>
+            <stepOver Value="10.1599998474121094"/>
+            <metricTool Value="0"/>
+            <category Value="Personal Bits"/>
+            <toolspecurl Value="https://a.co/d/02hNgBvD"/>
+            <notes Value=""/>
+            <guid Value="{364a5ff8-55ee-46df-877c-91fe9921c59f}"/>
+        </ToolDef>
+        <coolant Value="0"/>
+        <cutDirection Value="1"/>
+        <doOutput Value="0"/>
+        <feedRate Value="25.4"/>
+        <finalDepth Value="13.97"/>
+        <halfCircle Value="0"/>
+        <name Value="Pocket (blue)"/>
+        <paintColor r="255" g="255" b="255"/>
+        <passDepth Value="1.651"/>
+        <plungeRate Value="4.23333"/>
+        <rampAngle Value="5"/>
+        <rampRate Value="8.46667"/>
+        <spindleSpeed Value="10000"/>
+        <stepOver Value="10.16"/>
+        <trochoidDiameter Value="1.00076"/>
+        <trochoidStepSize Value="0.50038"/>
+        <vacuum Value="0"/>
+    </Operation>
+    <Operation type="Pocket" Shapes="2">
+        <ToolDef>
+            <name Value="1&quot; Flatening Bit"/>
+            <type Value="End Mill"/>
+            <vendor Value="BINSTAK"/>
+            <index Value="0"/>
+            <diameter Value="25.3999996185302734"/>
+            <length Value="6.3499999046325684"/>
+            <fluteCount Value="3"/>
+            <feedRate Value="25.3999996185302734"/>
+            <plungeRate Value="4.2333331108093262"/>
+            <rampRate Value="8.4666662216186523"/>
+            <rampAngle Value="22.5000000000000000"/>
+            <spindleSpeed Value="10000.0000000000000000"/>
+            <includedAngle Value="0.0000000000000000"/>
+            <radius Value="0.0000000000000000"/>
+            <tipLength Value="0.0000000000000000"/>
+            <tipDiameter Value="0.0000000000000000"/>
+            <passDepth Value="1.2699999809265137"/>
+            <stepOver Value="10.1599998474121094"/>
+            <metricTool Value="0"/>
+            <category Value="Personal Bits"/>
+            <toolspecurl Value="https://a.co/d/02hNgBvD"/>
+            <notes Value=""/>
+            <guid Value="{364a5ff8-55ee-46df-877c-91fe9921c59f}"/>
+        </ToolDef>
+        <coolant Value="0"/>
+        <cutDirection Value="1"/>
+        <doOutput Value="0"/>
+        <feedRate Value="12.7"/>
+        <finalDepth Value="15.621"/>
+        <halfCircle Value="0"/>
+        <name Value="Pocket (blue) slow"/>
+        <paintColor r="255" g="255" b="255"/>
+        <passDepth Value="0.8255"/>
+        <plungeRate Value="2.11667"/>
+        <rampAngle Value="5"/>
+        <rampRate Value="4.23333"/>
+        <spindleSpeed Value="10000"/>
+        <startDepth Value="13.97"/>
+        <stepOver Value="10.16"/>
+        <trochoidDiameter Value="1.00076"/>
+        <trochoidStepSize Value="0.50038"/>
+        <vacuum Value="0"/>
+    </Operation>
+    <Operation type="RestPocket" Shapes="2">
+        <ToolDef>
+            <name Value="1/4&quot; Up Spiral"/>
+            <type Value="End Mill"/>
+            <vendor Value="Diablo"/>
+            <index Value="1"/>
+            <diameter Value="6.3499999046325684"/>
+            <length Value="25.3999996185302734"/>
+            <fluteCount Value="2"/>
+            <feedRate Value="21.1666660308837891"/>
+            <plungeRate Value="6.3499999046325684"/>
+            <rampRate Value="10.5833330154418945"/>
+            <rampAngle Value="10.0000000000000000"/>
+            <spindleSpeed Value="10000.0000000000000000"/>
+            <includedAngle Value="0.0000000000000000"/>
+            <radius Value="0.0000000000000000"/>
+            <tipLength Value="0.0000000000000000"/>
+            <tipDiameter Value="0.0000000000000000"/>
+            <passDepth Value="2.0319998264312744"/>
+            <stepOver Value="2.5399999618530273"/>
+            <metricTool Value="0"/>
+            <category Value="Personal Bits"/>
+            <toolspecurl Value=""/>
+            <notes Value="for a clean bottom edge&#10;spiral is clockwise looking at cutting end"/>
+            <guid Value="{a8369448-56e4-4d44-b34a-2576b37175bb}"/>
+        </ToolDef>
+        <clearDiameter Value="25.4"/>
+        <coolant Value="0"/>
+        <cutDirection Value="1"/>
+        <feedRate Value="21.1667"/>
+        <finalDepth Value="15.621"/>
+        <halfCircle Value="0"/>
+        <name Value="Rest Pocket (blue)"/>
+        <paintColor r="255" g="255" b="255"/>
+        <passDepth Value="1.524"/>
+        <plungeRate Value="6.35"/>
+        <rampAngle Value="10"/>
+        <rampRate Value="10.5833"/>
+        <spindleSpeed Value="10000"/>
+        <stepOver Value="2.54"/>
+        <trochoidDiameter Value="1.00076"/>
+        <trochoidStepSize Value="0.50038"/>
+        <vacuum Value="0"/>
+    </Operation>
+    <Operation type="Pocket" Shapes="11 12 13 14">
+        <ToolDef>
+            <name Value="1/4&quot; Up Spiral"/>
+            <type Value="End Mill"/>
+            <vendor Value="Diablo"/>
+            <index Value="1"/>
+            <diameter Value="6.3499999046325684"/>
+            <length Value="25.3999996185302734"/>
+            <fluteCount Value="2"/>
+            <feedRate Value="21.1666660308837891"/>
+            <plungeRate Value="6.3499999046325684"/>
+            <rampRate Value="10.5833330154418945"/>
+            <rampAngle Value="10.0000000000000000"/>
+            <spindleSpeed Value="10000.0000000000000000"/>
+            <includedAngle Value="0.0000000000000000"/>
+            <radius Value="0.0000000000000000"/>
+            <tipLength Value="0.0000000000000000"/>
+            <tipDiameter Value="0.0000000000000000"/>
+            <passDepth Value="2.0319998264312744"/>
+            <stepOver Value="2.5399999618530273"/>
+            <metricTool Value="0"/>
+            <category Value="Personal Bits"/>
+            <toolspecurl Value=""/>
+            <notes Value="for a clean bottom edge&#10;spiral is clockwise looking at cutting end"/>
+            <guid Value="{3a77f768-46dd-4603-b315-a23e2e6deedf}"/>
+        </ToolDef>
+        <coolant Value="0"/>
+        <cutDirection Value="1"/>
+        <feedRate Value="21.1667"/>
+        <finalDepth Value="5.08"/>
+        <halfCircle Value="0"/>
+        <name Value="Pocket - keyhole (green)"/>
+        <paintColor r="255" g="255" b="255"/>
+        <passDepth Value="1.524"/>
+        <plungeRate Value="6.35"/>
+        <rampAngle Value="10"/>
+        <rampRate Value="10.5833"/>
+        <spindleSpeed Value="10000"/>
+        <stepOver Value="2.54"/>
+        <trochoidDiameter Value="1.00076"/>
+        <trochoidStepSize Value="0.50038"/>
+        <vacuum Value="0"/>
+    </Operation>
+    <Operation type="Pocket" Shapes="7">
+        <ToolDef>
+            <name Value="1/4&quot; Up Spiral"/>
+            <type Value="End Mill"/>
+            <vendor Value="Diablo"/>
+            <index Value="1"/>
+            <diameter Value="6.3499999046325684"/>
+            <length Value="25.3999996185302734"/>
+            <fluteCount Value="2"/>
+            <feedRate Value="21.1666660308837891"/>
+            <plungeRate Value="6.3499999046325684"/>
+            <rampRate Value="10.5833330154418945"/>
+            <rampAngle Value="10.0000000000000000"/>
+            <spindleSpeed Value="10000.0000000000000000"/>
+            <includedAngle Value="0.0000000000000000"/>
+            <radius Value="0.0000000000000000"/>
+            <tipLength Value="0.0000000000000000"/>
+            <tipDiameter Value="0.0000000000000000"/>
+            <passDepth Value="2.0319998264312744"/>
+            <stepOver Value="2.5399999618530273"/>
+            <metricTool Value="0"/>
+            <category Value="Personal Bits"/>
+            <toolspecurl Value=""/>
+            <notes Value="for a clean bottom edge&#10;spiral is clockwise looking at cutting end"/>
+            <guid Value="{5208114f-a5d9-4273-b04e-e9b3b2b2340f}"/>
+        </ToolDef>
+        <coolant Value="0"/>
+        <cutDirection Value="1"/>
+        <feedRate Value="21.1667"/>
+        <finalDepth Value="12.192"/>
+        <halfCircle Value="0"/>
+        <name Value="Pocket - power (cyan)"/>
+        <paintColor r="255" g="255" b="255"/>
+        <passDepth Value="1.524"/>
+        <plungeRate Value="6.35"/>
+        <rampAngle Value="10"/>
+        <rampRate Value="10.5833"/>
+        <spindleSpeed Value="10000"/>
+        <stepOver Value="2.54"/>
+        <trochoidDiameter Value="1.00076"/>
+        <trochoidStepSize Value="0.50038"/>
+        <vacuum Value="0"/>
+    </Operation>
+    <Operation type="Pocket" Shapes="3 4">
+        <ToolDef>
+            <name Value="1/4&quot; Up Spiral"/>
+            <type Value="End Mill"/>
+            <vendor Value="Diablo"/>
+            <index Value="1"/>
+            <diameter Value="6.3499999046325684"/>
+            <length Value="25.3999996185302734"/>
+            <fluteCount Value="2"/>
+            <feedRate Value="21.1666660308837891"/>
+            <plungeRate Value="6.3499999046325684"/>
+            <rampRate Value="10.5833330154418945"/>
+            <rampAngle Value="10.0000000000000000"/>
+            <spindleSpeed Value="10000.0000000000000000"/>
+            <includedAngle Value="0.0000000000000000"/>
+            <radius Value="0.0000000000000000"/>
+            <tipLength Value="0.0000000000000000"/>
+            <tipDiameter Value="0.0000000000000000"/>
+            <passDepth Value="2.0319998264312744"/>
+            <stepOver Value="2.5399999618530273"/>
+            <metricTool Value="0"/>
+            <category Value="Personal Bits"/>
+            <toolspecurl Value=""/>
+            <notes Value="for a clean bottom edge&#10;spiral is clockwise looking at cutting end"/>
+            <guid Value="{21987036-38dd-4b36-a533-35d4c6356dab}"/>
+        </ToolDef>
+        <coolant Value="0"/>
+        <cutDirection Value="1"/>
+        <feedRate Value="10.5833"/>
+        <finalDepth Value="17.2085"/>
+        <halfCircle Value="0"/>
+        <name Value="Pocket - frame (orange) slow"/>
+        <paintColor r="255" g="255" b="255"/>
+        <passDepth Value="0.7874"/>
+        <plungeRate Value="3.175"/>
+        <rampAngle Value="10"/>
+        <rampRate Value="5.29167"/>
+        <spindleSpeed Value="10000"/>
+        <startDepth Value="15.621"/>
+        <stepOver Value="2.54"/>
+        <trochoidDiameter Value="1.00076"/>
+        <trochoidStepSize Value="0.50038"/>
+        <vacuum Value="0"/>
+    </Operation>
+    <Operation type="Pocket" Shapes="7">
+        <ToolDef>
+            <name Value="1/4&quot; Up Spiral"/>
+            <type Value="End Mill"/>
+            <vendor Value="Diablo"/>
+            <index Value="1"/>
+            <diameter Value="6.3499999046325684"/>
+            <length Value="25.3999996185302734"/>
+            <fluteCount Value="2"/>
+            <feedRate Value="21.1666660308837891"/>
+            <plungeRate Value="6.3499999046325684"/>
+            <rampRate Value="10.5833330154418945"/>
+            <rampAngle Value="10.0000000000000000"/>
+            <spindleSpeed Value="10000.0000000000000000"/>
+            <includedAngle Value="0.0000000000000000"/>
+            <radius Value="0.0000000000000000"/>
+            <tipLength Value="0.0000000000000000"/>
+            <tipDiameter Value="0.0000000000000000"/>
+            <passDepth Value="2.0319998264312744"/>
+            <stepOver Value="2.5399999618530273"/>
+            <metricTool Value="0"/>
+            <category Value="Personal Bits"/>
+            <toolspecurl Value=""/>
+            <notes Value="for a clean bottom edge&#10;spiral is clockwise looking at cutting end"/>
+            <guid Value="{5208114f-a5d9-4273-b04e-e9b3b2b2340f}"/>
+        </ToolDef>
+        <coolant Value="0"/>
+        <cutDirection Value="1"/>
+        <feedRate Value="10.5833"/>
+        <finalDepth Value="14.732"/>
+        <halfCircle Value="0"/>
+        <name Value="Pocket - power (cyan) slow"/>
+        <paintColor r="255" g="255" b="255"/>
+        <passDepth Value="0.762"/>
+        <plungeRate Value="3.175"/>
+        <rampAngle Value="10"/>
+        <rampRate Value="5.29167"/>
+        <spindleSpeed Value="10000"/>
+        <startDepth Value="12.192"/>
+        <stepOver Value="2.54"/>
+        <trochoidDiameter Value="1.00076"/>
+        <trochoidStepSize Value="0.50038"/>
+        <vacuum Value="0"/>
+    </Operation>
+    <Operation type="Profile" Shapes="5 6">
+        <Tabs>
+            <Size Value="4.99999"/>
+            <TabType Value="FullRetract"/>
+        </Tabs>
+        <ToolDef>
+            <name Value="1/4&quot; Up Spiral"/>
+            <type Value="End Mill"/>
+            <vendor Value="Diablo"/>
+            <index Value="1"/>
+            <diameter Value="6.3499999046325684"/>
+            <length Value="25.3999996185302734"/>
+            <fluteCount Value="2"/>
+            <feedRate Value="21.1666660308837891"/>
+            <plungeRate Value="6.3499999046325684"/>
+            <rampRate Value="10.5833330154418945"/>
+            <rampAngle Value="10.0000000000000000"/>
+            <spindleSpeed Value="10000.0000000000000000"/>
+            <includedAngle Value="0.0000000000000000"/>
+            <radius Value="0.0000000000000000"/>
+            <tipLength Value="0.0000000000000000"/>
+            <tipDiameter Value="0.0000000000000000"/>
+            <passDepth Value="2.0319998264312744"/>
+            <stepOver Value="2.5399999618530273"/>
+            <metricTool Value="0"/>
+            <category Value="Personal Bits"/>
+            <toolspecurl Value=""/>
+            <notes Value="for a clean bottom edge&#10;spiral is clockwise looking at cutting end"/>
+            <guid Value="{60aeb8d1-419b-49b3-b74d-46aad2e647ad}"/>
+        </ToolDef>
+        <coolant Value="0"/>
+        <cutDirection Value="1"/>
+        <feedRate Value="21.1667"/>
+        <finalDepth Value="18.034"/>
+        <halfCircle Value="0"/>
+        <name Value="Profile (red)"/>
+        <paintColor r="255" g="255" b="255"/>
+        <passDepth Value="1.524"/>
+        <plungeRate Value="6.35"/>
+        <rampAngle Value="10"/>
+        <rampRate Value="10.5833"/>
+        <spindleSpeed Value="10000"/>
+        <startDepth Value="14.986"/>
+        <trochoidDiameter Value="1.00076"/>
+        <trochoidStepSize Value="0.50038"/>
+        <vacuum Value="0"/>
+        <whichSide Value="1"/>
+    </Operation>
+    <Operation type="Profile" Shapes="5 6">
+        <Tabs>
+            <Size Value="4.99999"/>
+            <TabType Value="FullRetract"/>
+        </Tabs>
+        <ToolDef>
+            <name Value="1/4&quot; Up Spiral"/>
+            <type Value="End Mill"/>
+            <vendor Value="Diablo"/>
+            <index Value="1"/>
+            <diameter Value="6.3499999046325684"/>
+            <length Value="25.3999996185302734"/>
+            <fluteCount Value="2"/>
+            <feedRate Value="21.1666660308837891"/>
+            <plungeRate Value="6.3499999046325684"/>
+            <rampRate Value="10.5833330154418945"/>
+            <rampAngle Value="10.0000000000000000"/>
+            <spindleSpeed Value="10000.0000000000000000"/>
+            <includedAngle Value="0.0000000000000000"/>
+            <radius Value="0.0000000000000000"/>
+            <tipLength Value="0.0000000000000000"/>
+            <tipDiameter Value="0.0000000000000000"/>
+            <passDepth Value="2.0319998264312744"/>
+            <stepOver Value="2.5399999618530273"/>
+            <metricTool Value="0"/>
+            <category Value="Personal Bits"/>
+            <toolspecurl Value=""/>
+            <notes Value="for a clean bottom edge&#10;spiral is clockwise looking at cutting end"/>
+            <guid Value="{60aeb8d1-419b-49b3-b74d-46aad2e647ad}"/>
+        </ToolDef>
+        <coolant Value="0"/>
+        <cutDirection Value="1"/>
+        <feedRate Value="10.5833"/>
+        <finalDepth Value="20.066"/>
+        <halfCircle Value="0"/>
+        <name Value="Profile (red) slow"/>
+        <paintColor r="255" g="255" b="255"/>
+        <passDepth Value="0.762"/>
+        <plungeRate Value="3.175"/>
+        <rampAngle Value="10"/>
+        <rampRate Value="5.29167"/>
+        <spindleSpeed Value="10000"/>
+        <startDepth Value="18.034"/>
+        <trochoidDiameter Value="1.00076"/>
+        <trochoidStepSize Value="0.50038"/>
+        <vacuum Value="0"/>
+        <whichSide Value="1"/>
+    </Operation>
+    <Notes ShowOnLoad="0" Notes=""/>
+</MillMageProject>
