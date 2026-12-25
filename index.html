@@ -174,6 +174,12 @@
   .undo { border: 1px solid #d9cbb0; background: #faf6ec; border-radius: 6px; cursor: pointer; width: 30px; height: 30px; }
   .crow:not(.own) .undo { visibility: hidden; }
   .hint { font-size: 12px; color: #7a6a55; margin: 6px 0 0; }
+  h3.sect + .hint { margin: 2px 0 8px; }
+  .warn { font-size: 12px; color: #9a2f1c; background: #fbe9e4; border-radius: 6px; padding: 6px 8px; margin: 6px 0 0; }
+  .slide { display: flex; align-items: center; gap: 8px; font-size: 12px; color: #7a6a55; }
+  .slide input[type=range] { flex: 1; accent-color: #a07a2c; min-width: 0; }
+  .slide output { width: 4.6em; text-align: right; color: #2b2116; font-variant-numeric: tabular-nums; }
+  .slide .undo { visibility: hidden; } .slide.own .undo { visibility: visible; }
   #legendNote { display: none; }
   html.framefit #legendNote { display: block; }
   html.framefit [data-key="legendPos"] { opacity: .45; pointer-events: none; }
@@ -197,7 +203,7 @@
     <header>
       <h2>Clock settings</h2><button class="helpers-btn" id="helpersBtn" aria-expanded="false" aria-controls="helpersPop">Helpers</button><button class="x" id="closePanel" aria-label="Close settings">×</button>
       <div class="helpers-pop" id="helpersPop" hidden>
-        <b>Editing helpers</b> <span>(this device only)</span>
+        <b>Editing Helpers</b> <span>(this device only)</span>
         <label><input type="checkbox" data-h="flash"> Flash the part of the clock that a change affects</label>
         <label><input type="checkbox" data-h="pick"> Tap the clock to highlight a part and jump to its settings</label>
         <label><input type="checkbox" data-h="tips"> Show a longer explanation when the mouse rests on a setting</label>
@@ -207,7 +213,7 @@
       <div class="tabs" id="tabs">
         <button data-tab="look" class="on">Style</button>
         <button data-tab="layout">Layout</button>
-        <button data-tab="people">People &amp; places</button>
+        <button data-tab="people">People &amp; Places</button>
         <button data-tab="sounds">Sounds</button>
         <button data-tab="frame">Screen</button>
         <button data-tab="conn">Connection</button>
@@ -216,10 +222,11 @@
     </header>
     <div class="body">
       <div class="tab on" data-tab="look">
-        <label>Clock face</label>
+        <h3 class="sect">Clock Face</h3>
+        <p class="hint">The overall look: colours, lettering and decoration.</p>
         <div class="choices three" id="themeChoices"></div>
-        <label>Take turns with favourite faces</label>
-        <p class="hint">Tap ☆ on a face to make it a favourite. With two or more favourites, they take turns on this schedule.</p>
+        <label>Take Turns with Favourite Faces</label>
+        <p class="hint">Tap ☆ on a face to make it a favourite; with two or more, they take turns on this schedule.</p>
         <div class="choices three" data-key="faceRotate">
           <button data-v="off">Off</button>
           <button data-v="hour">Every hour</button>
@@ -228,162 +235,161 @@
           <button data-v="week">Every week</button>
           <button data-v="month">Every month</button>
         </div>
-        <h3 class="sect">Customize this face</h3>
-        <p>Changes here are kept for this face only. ↺ puts one thing back to the face's own.</p>
+        <h3 class="sect">Customize This Face</h3>
+        <p class="hint">Changes here are kept for this face only; ↺ puts one thing back to the face's own.</p>
         <div class="cust" id="custColors"></div>
         <div class="cust">
           <div class="crow"><span>Writing style</span><select id="cFont"></select><button class="undo" data-undo="font" title="Back to the face's own">↺</button></div>
           <div class="crow"><span>Arm shape</span><select id="cHand"></select><button class="undo" data-undo="hand" title="Back to the face's own">↺</button></div>
           <div class="crow"><span>Pattern on the dial</span><select id="cDeco"></select><button class="undo" data-undo="deco" title="Back to the face's own">↺</button></div>
         </div>
-        <p class="hint" id="handHint">Arm shape is used when people's names are shown as name tags (Layout tab).</p>
+        <p class="hint" id="handHint">Arm shape is only used when Names on the Arms is set to Name tags (Layout tab).</p>
         <label>Depth</label>
         <div class="choices" data-key="depth">
           <button data-v="flat">Flat</button>
           <button data-v="3d">3D<small>shadows under the arms</small></button>
         </div>
-        <label>Your own background picture (optional web address, e.g. face.png in the same GitHub folder)</label>
+        <label>Background Picture</label>
+        <p class="hint">Optional: a web address the clock can load, such as face.png in the same GitHub folder.</p>
         <input type="text" id="faceImage" placeholder="face.png" autocapitalize="off" autocorrect="off">
         <button class="small-btn" id="custReset">Put this face back the way it came</button>
       </div>
       <div class="tab" data-tab="layout">
-        <label>Place names</label>
+        <h3 class="sect">Clock Locations</h3>
+        <p class="hint">The location names in the ring around the dial.</p>
+        <label>Writing Direction</label>
         <div class="choices" data-key="labels">
           <button data-v="curved">Around the dial<small>curved, across the arms</small></button>
           <button data-v="radial">Along the arms<small>reads outward from the centre</small></button>
         </div>
-        <label>People's names</label>
+        <label>Text Size</label>
+        <div class="slide" data-num="szPlace"></div>
+        <h3 class="sect">Family Members</h3>
+        <p class="hint">Each person's arm and how their name is shown on it.</p>
+        <label>Names on the Arms</label>
         <div class="choices three" data-key="armNames">
           <button data-v="tag">Name tags<small>a round tag near each tip</small></button>
           <button data-v="along">Written on the arm<small>wide arms with the name along them</small></button>
           <button data-v="script">The name is the arm<small>a script name, like a wire clock hand</small></button>
         </div>
-        <label>Real time</label>
-        <div class="choices" data-key="showTime">
-          <button data-v="false">Off</button>
-          <button data-v="true">Show hour &amp; minute hands</button>
+        <label>Name Size</label>
+        <div class="slide" data-num="szArm"></div>
+        <label>Arm Lengths</label>
+        <p class="hint">Either way, the Family Members order (People &amp; Places tab) sets who is on top and who comes first when people share a location.</p>
+        <div class="choices" data-key="armLen">
+          <button data-v="order">By the order<small>top of the list gets the longest</small></button>
+          <button data-v="same">All the same</button>
         </div>
-        <label>Family arms</label>
+        <label>Family Arms</label>
         <div class="choices" data-key="showArms">
           <button data-v="true">Draw family arms</button>
           <button data-v="false">Hide them<small>for physical arms in front of the screen</small></button>
         </div>
-        <label>Arm lengths</label>
-        <div class="choices" data-key="armLen">
-          <button data-v="order">By the people order<small>top of the list gets the longest</small></button>
-          <button data-v="same">All the same</button>
+        <label>Real Time</label>
+        <div class="choices" data-key="showTime">
+          <button data-v="false">Off</button>
+          <button data-v="true">Show hour &amp; minute hands</button>
         </div>
-        <label>Side list of people</label>
-        <p class="hint frame-only-note" id="legendNote">In Maximize view the clock and names sit in the frame's windows: choose which window the clock is in under Screen → Fit to the wooden frame.</p>
-        <div class="choices three" data-key="legendPos">
-          <button data-v="right"><span class="when-wide">Right</span><span class="when-tall">Below the clock</span></button>
-          <button data-v="left"><span class="when-wide">Left</span><span class="when-tall">Above the clock</span></button>
-          <button data-v="off">Hide<small>dial only</small></button>
-        </div>
-        <label>Side list shows</label>
+        <h3 class="sect">Title in the Middle</h3>
+        <p class="hint">Optional words in the middle of the dial, like a family name; press Enter for up to three lines.</p>
+        <textarea id="title" rows="2" placeholder="e.g. Our Family"></textarea>
+        <p class="warn" id="titleWarn" hidden></p>
+        <label>Text Size</label>
+        <div class="slide" data-num="szTitle"></div>
+        <label>Height</label>
+        <div class="slide" data-num="titleUp"></div>
+        <h3 class="sect">Who's Where List</h3>
+        <p class="hint">The list of each person and where they are; where it sits is set on the Screen tab.</p>
+        <label>Each Row Shows</label>
         <div class="choices" data-key="listBy">
           <button data-v="person">Each person<small>name, then where they are</small></button>
-          <button data-v="place">Each place<small>only places where someone is, with who's there</small></button>
+          <button data-v="place">Each location<small>only where someone is, with who's there</small></button>
         </div>
-        <label>Whose home, in the side list</label>
+        <label>Shared Homes</label>
         <div class="choices" data-key="shortHomes">
           <button data-v="true">Initials<small>"M+Z Home"</small></button>
           <button data-v="false">Full names<small>"Home · Maddie & Zach's"</small></button>
         </div>
-        <label>When a place changes in the side list</label>
+        <label>When a Location Changes</label>
         <div class="choices three" data-key="nameAnim">
           <button data-v="instant">Instant</button>
           <button data-v="fade">Fade in</button>
           <button data-v="scramble">Letter scramble</button>
         </div>
-        <label>Title in the middle (optional)</label>
-        <textarea id="title" rows="2" placeholder="e.g. Our Family&#10;(press Enter for a second line)"></textarea>
-        <label>Message in the middle when someone arrives</label>
+        <label>Name Size</label>
+        <div class="slide" data-num="szListName"></div>
+        <label>Location Size</label>
+        <div class="slide" data-num="szListPlace"></div>
+        <h3 class="sect">Arrival Message</h3>
+        <p class="hint">A short note in the middle of the clock when someone arrives.</p>
+        <label>Show It When</label>
         <div class="choices three" data-key="arriveMsg">
           <button data-v="off">Off</button>
           <button data-v="home">Arriving home</button>
           <button data-v="any">Arriving anywhere</button>
         </div>
-        <div class="choices" data-key="arriveWords" style="margin-top:8px">
+        <label>Wording</label>
+        <div class="choices" data-key="arriveWords">
           <button data-v="plain">Same words every time<small>"is home", "arrived at Work"</small></button>
           <button data-v="mix">Mix it up<small>"made it home", "raced home", "landed at Work"</small></button>
         </div>
+        <label>How Long</label>
         <div class="times"><span>Show it for</span><input type="number" id="arriveSecs" min="5" max="3600" step="5" style="width:6em"><span>seconds</span></div>
       </div>
       <div class="tab" data-tab="people">
-        <h3 class="sect">Places</h3>
-        <p>Order around the dial, starting at the top and going clockwise. New places are added at the end.</p>
+        <h3 class="sect">Clock Locations</h3>
+        <p class="hint">Order around the dial, clockwise from the top; new locations are added at the end.</p>
         <div class="list" id="placeList"></div>
         <button class="small-btn" id="resetPlaces">Reset to default order</button>
-        <h3 class="sect">People</h3>
-        <p>Tap a colour to change it. Top of the list gets the longest arm.</p>
+        <h3 class="sect">Family Members</h3>
+        <p class="hint">Tap a colour to change it; the order sets arm lengths, who's on top, and the order of the Who's Where list.</p>
         <div class="list" id="peopleList"></div>
         <button class="small-btn" id="resetPeople">Reset colours and order</button>
       </div>
       <div class="tab" data-tab="sounds">
-        <p>Sounds play on this screen only. Each screen keeps its own choices.</p>
+        <h3 class="sect">Sounds</h3>
+        <p class="hint">Sounds play on this screen only; each screen keeps its own choices.</p>
         <label>Sounds</label>
         <div class="choices" data-key="soundOn">
           <button data-v="true">On</button>
           <button data-v="false">Off</button>
         </div>
-        <label>Sound for each place (plays when someone arrives there; ▶ to hear it)</label>
-        <div class="list" id="soundList"></div>
         <label>Volume</label>
         <div class="choices three" data-key="soundVol">
           <button data-v="quiet">Quiet</button>
           <button data-v="medium">Medium</button>
           <button data-v="loud">Loud</button>
         </div>
-        <label>Quiet hours</label>
+        <h3 class="sect">Location Sounds</h3>
+        <p class="hint">Plays when someone arrives at that location; tap ▶ to hear it. Pick one for Lost to be alerted when a phone stops reporting.</p>
+        <div class="list" id="soundList"></div>
+        <h3 class="sect">Quiet Hours</h3>
+        <p class="hint">No sounds between these times.</p>
         <div class="choices" data-key="quietOn">
-          <button data-v="true">On<small>no sounds between these times</small></button>
+          <button data-v="true">On</button>
           <button data-v="false">Off<small>sounds at any time</small></button>
         </div>
         <div class="times"><span>From</span><input type="time" id="quietFrom" step="60"><span>to</span><input type="time" id="quietTo" step="60"></div>
-        <label>Hourly chime</label>
+        <h3 class="sect">Hourly Chime</h3>
+        <p class="hint">A sound at the start of each hour.</p>
         <div class="times"><select id="chime"></select><button class="small-btn" id="chimeTest" style="margin:0">▶</button></div>
         <div class="choices" data-key="chimeCount" style="margin-top:8px">
           <button data-v="false">Once each hour</button>
           <button data-v="true">Count the hours<small>3 rings at 3 o'clock</small></button>
         </div>
-        <p style="margin-top:10px">A "Lost" place in the list above works like any other place: pick a sound for it to be alerted when someone's phone stops reporting.</p>
       </div>
       <div class="tab" data-tab="frame">
-        <h3 class="sect">Fit to the wooden frame</h3>
-        <p id="frameNote" class="frame-note">Only for the wooden frame. To change these, open the frame's settings page (its address shows on the clock when it starts) and tap <b>Open the clock settings</b> there.</p>
-        <div id="frameControls">
-        <div class="choices" data-key="layout">
-          <button data-v="auto">Automatic<small>fits any screen</small></button>
-          <button data-v="frame">Maximize view<small>dial and names sized to the frame's windows</small></button>
+        <h3 class="sect">This Screen</h3>
+        <p class="hint">How the clock sits on the screen you're setting up.</p>
+        <label>Who's Where List</label>
+        <p class="hint">On a wide screen the list sits beside the clock; on a tall one it sits above or below.</p>
+        <p class="hint frame-only-note" id="legendNote">In Maximize view the list sits in the frame's names window instead (Fit to the Wooden Frame, below).</p>
+        <div class="choices three" data-key="legendPos">
+          <button data-v="right"><span class="when-wide">Right of the clock</span><span class="when-tall">Below the clock</span></button>
+          <button data-v="left"><span class="when-wide">Left of the clock</span><span class="when-tall">Above the clock</span></button>
+          <button data-v="off">Hide<small>dial only</small></button>
         </div>
-        <div id="frameBox">
-          <label>Which window the clock is in (seen from the front, frame held wide)</label>
-          <div class="choices" id="clockSide">
-            <button data-v="left">Left window<small>names on the right</small></button>
-            <button data-v="right">Right window<small>names on the left</small></button>
-          </div>
-          <p style="margin:6px 0 0">Measure in inches with the screen held wide. "From left" and "from top" are from the edge of the lit screen to the edge of the window. The % is what the clock uses.</p>
-          <div class="num-grid inch">
-            <label>Lit screen width<input type="number" step="0.01" data-in="sw"><em data-pct="sw"></em></label>
-            <label>Lit screen height<input type="number" step="0.01" data-in="sh"><em data-pct="sh"></em></label>
-            <label>Dial window across<input type="number" step="0.01" data-in="dd"><em data-pct="dd"></em></label>
-            <label>Dial window from left<input type="number" step="0.01" data-in="dl"><em data-pct="dl"></em></label>
-            <label>Dial window from top<input type="number" step="0.01" data-in="dt"><em data-pct="dt"></em></label>
-            <label>Names window width<input type="number" step="0.01" data-in="nw"><em data-pct="nw"></em></label>
-            <label>Names window height<input type="number" step="0.01" data-in="nh"><em data-pct="nh"></em></label>
-            <label>Names window from left<input type="number" step="0.01" data-in="nl"><em data-pct="nl"></em></label>
-            <label>Names window from top<input type="number" step="0.01" data-in="nt"><em data-pct="nt"></em></label>
-          </div>
-          <div class="choices" data-key="fGuide" style="margin-top:8px">
-            <button data-v="false">Hide outlines</button>
-            <button data-v="true">Show outlines<small>dashed lines to line up with the windows</small></button>
-          </div>
-          <button class="small-btn" id="frameReset">Back to the frame's measurements</button>
-        </div>
-        </div>
-        <h3 class="sect">This screen</h3>
-        <label>Screen direction</label>
+        <label>Screen Direction</label>
         <div class="choices three" data-key="rotate">
           <button data-v="none">Normal</button>
           <button data-v="cw">Turned right<small id="dirCw">clock on top</small></button>
@@ -394,21 +400,58 @@
           <button data-v="false">Full effects</button>
           <button data-v="true">Light<small>for the frame and other slow screens</small></button>
         </div>
-        <label>Dim the screen at night</label>
+        <label>Dim at Night</label>
         <div class="choices" data-key="dimOn">
           <button data-v="false">Off</button>
           <button data-v="true">On</button>
         </div>
         <div class="times"><span>From</span><input type="time" id="dimFrom" step="60"><span>to</span><input type="time" id="dimTo" step="60"><span>at</span><input type="number" id="dimLevel" min="5" max="95" step="5" style="width:4.5em"><span>% brightness</span></div>
+        <h3 class="sect">Fit to the Wooden Frame</h3>
+        <p id="frameNote" class="frame-note">Only for the wooden frame. To change these, open the frame's settings page (its address shows on the clock when it starts) and tap <b>Open the clock settings</b> there.</p>
+        <div id="frameControls">
+        <label>View</label>
+        <div class="choices" data-key="layout">
+          <button data-v="auto">Automatic<small>fits any screen</small></button>
+          <button data-v="frame">Maximize view<small>dial and names sized to the frame's windows</small></button>
+        </div>
+        <div id="frameBox">
+          <label>Clock Window</label>
+          <p class="hint">Which window the clock is in, seen from the front with the frame held wide.</p>
+          <div class="choices" id="clockSide">
+            <button data-v="left">Left window<small>names on the right</small></button>
+            <button data-v="right">Right window<small>names on the left</small></button>
+          </div>
+          <label>Window Measurements</label>
+          <p class="hint">In inches with the screen held wide, from the edge of the lit screen to the edge of each window; the % is what the clock uses.</p>
+          <div class="num-grid inch">
+            <label>Lit Screen Width<input type="number" step="0.01" data-in="sw"><em data-pct="sw"></em></label>
+            <label>Lit Screen Height<input type="number" step="0.01" data-in="sh"><em data-pct="sh"></em></label>
+            <label>Dial Window Across<input type="number" step="0.01" data-in="dd"><em data-pct="dd"></em></label>
+            <label>Dial Window From Left<input type="number" step="0.01" data-in="dl"><em data-pct="dl"></em></label>
+            <label>Dial Window From Top<input type="number" step="0.01" data-in="dt"><em data-pct="dt"></em></label>
+            <label>Names Window Width<input type="number" step="0.01" data-in="nw"><em data-pct="nw"></em></label>
+            <label>Names Window Height<input type="number" step="0.01" data-in="nh"><em data-pct="nh"></em></label>
+            <label>Names Window From Left<input type="number" step="0.01" data-in="nl"><em data-pct="nl"></em></label>
+            <label>Names Window From Top<input type="number" step="0.01" data-in="nt"><em data-pct="nt"></em></label>
+          </div>
+          <label>Outlines</label>
+          <div class="choices" data-key="fGuide">
+            <button data-v="false">Hide outlines</button>
+            <button data-v="true">Show outlines<small>dashed lines to line up with the windows</small></button>
+          </div>
+          <button class="small-btn" id="frameReset">Back to the frame's measurements</button>
+        </div>
+        </div>
       </div>
       <div class="tab" data-tab="conn">
+        <h3 class="sect">Connection</h3>
         <p class="frame-only">The frame keeps its own connection, so it isn't shown or changed here.</p>
         <div id="connFields">
-        <p>Saved on this device only. Use the read-only <b>clock</b> login.</p>
-        <label>Broker address</label>
+        <p class="hint">Saved on this device only; use the read-only <b>clock</b> login.</p>
+        <label>Broker Address</label>
         <input type="text" id="host" placeholder="xxxxxx.ala.us-east-1.emqxsl.com" autocapitalize="off" autocorrect="off">
         <div class="row">
-          <div><label>WebSocket port</label><input type="text" id="port" value="8084" inputmode="numeric"></div>
+          <div><label>WebSocket Port</label><input type="text" id="port" value="8084" inputmode="numeric"></div>
           <div><label>Topic</label><input type="text" id="topic" value="clock/state" placeholder="clock/familya/state" autocapitalize="off"></div>
         </div>
         <div class="row">
@@ -416,7 +459,8 @@
           <div><label>Password</label><input type="password" id="pass"></div>
         </div>
         </div>
-        <label>Setup code (copies look, order, colours and address to another device; password not included)</label>
+        <h3 class="sect">Setup Code</h3>
+        <p class="hint">Copies the look, order, colours and address to another device; the password is not included.</p>
         <textarea id="code" placeholder="Paste a setup code here, then tap Apply code"></textarea>
         <div class="row">
           <div><button class="small-btn" id="copyCode">Copy this device's code</button></div>
@@ -785,7 +829,7 @@
   // ---------------- settings (this device only) ----------------
   const KEY = 'family-clock-settings';
   try { if (!localStorage.getItem(KEY) && localStorage.getItem('weasley-clock-settings')) localStorage.setItem(KEY, localStorage.getItem('weasley-clock-settings')); } catch (e) {}
-  const DEFAULTS = { host: '', port: '8084', topic: 'clock/state', user: 'clock', pass: '', title: '', theme: 'enchanted', labels: 'curved', armNames: 'tag', depth: 'flat', showTime: false, legendPos: '', showArms: true, faceImage: '', order: null, peopleOrder: null, colors: {}, sound: 'home', soundType: 'doorbell', soundVol: 'medium', quietNight: true, rotate: 'none', lite: false, soundOn: true, placeSounds: {}, quietOn: true, quietFrom: '22:00', quietTo: '07:00', nameAnim: 'instant', arriveMsg: 'off', arriveWords: 'plain', listBy: 'person', shortHomes: true, arriveSecs: 60, dimOn: false, dimFrom: '22:00', dimTo: '07:00', dimLevel: 35, chime: 'none', chimeCount: false, layout: 'auto', armLen: 'order', favFaces: [], faceRotate: 'off', fGuide: false, custom: {}, fScrW: 13.49, fScrH: 7.63, fDial: 87.2, fDialX: 72.47, fDialY: 54.13, fNamesX: 19.28, fNamesY: 54.13, fNamesW: 34.11, fNamesH: 60.31 };
+  const DEFAULTS = { host: '', port: '8084', topic: 'clock/state', user: 'clock', pass: '', title: '', theme: 'enchanted', labels: 'curved', armNames: 'tag', depth: 'flat', showTime: false, legendPos: '', showArms: true, faceImage: '', order: null, peopleOrder: null, colors: {}, sound: 'home', soundType: 'doorbell', soundVol: 'medium', quietNight: true, rotate: 'none', lite: false, soundOn: true, placeSounds: {}, quietOn: true, quietFrom: '22:00', quietTo: '07:00', nameAnim: 'instant', arriveMsg: 'off', arriveWords: 'plain', listBy: 'person', shortHomes: true, arriveSecs: 60, dimOn: false, dimFrom: '22:00', dimTo: '07:00', dimLevel: 35, chime: 'none', chimeCount: false, layout: 'auto', armLen: 'order', favFaces: [], faceRotate: 'off', fGuide: false, custom: {}, fScrW: 13.49, fScrH: 7.63, fDial: 87.2, fDialX: 72.47, fDialY: 54.13, fNamesX: 19.28, fNamesY: 54.13, fNamesW: 34.11, fNamesH: 60.31, szPlace: 100, szArm: 100, szTitle: 100, titleUp: 0, szListName: 100, szListPlace: 100 };
   let mem = null;
   let frameEdit = false;   // editing the wooden frame from its settings page: nothing is saved on this device
   // Maximize view (sized to the wooden frame's windows) only applies on the frame itself, or when editing/previewing it.
@@ -798,6 +842,7 @@
     if (s.theme === 'ink') s.theme = 'classic';   // Ink & Paper was retired
     if (s.sound === 'off') { s.soundOn = false; s.sound = 'home'; }
     if (s.quietNight === false) { s.quietOn = false; delete s.quietNight; }
+    if (!s.legendPos) s.legendPos = s.showLegend === false ? 'off' : 'right';   // never chosen: the list sits right of (or below) the clock
     return s;
   }
   function load() { if (frameEdit || previewMode) return migrate(Object.assign({}, DEFAULTS, mem || {})); let s = null; try { s = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) {} return migrate(Object.assign({}, DEFAULTS, s || mem || {})); }
@@ -930,6 +975,10 @@
   // pad: fixed padding inside each name box in px ({x, y}), used on the frame (about 0.1"); otherwise it grows with the font.
   function fitLegend(w, h, maxFont, pad) {
     const cards = [...legend.children]; if (!cards.length || w <= 0 || h <= 0) return;
+    // Size sliders: Name Size raises the cap (bigger) or scales the fitted size (smaller); Location Size scales the
+    // second line against the names (normally 0.8 of them, down to 0.65 when long).
+    const kn = sz('szListName'), kp = sz('szListPlace'), KP = .8 * kp, KMIN = Math.min(.65 * kp, KP);
+    maxFont *= Math.max(1, kn);
     const tops = cards.map(c => c.querySelector('b')), subs = cards.map(c => c.querySelector('span'));
     subs.forEach(s => { s.style.fontSize = ''; s.classList.remove('two'); });
     cards.forEach(c => { c.style.padding = pad ? `${pad.y}px ${pad.x}px` : ''; c.style.gridColumn = c.style.justifySelf = c.style.width = ''; });
@@ -946,7 +995,7 @@
     legend.style.height = keepH; legend.style.gridAutoRows = '';
     const plan = (F, colW) => {   // sizes of the place lines at name size F
       const cw = colW - side * F - px;
-      return sw.map((x, i) => { let k = Math.min(.8, cw / (x * F)), lines = 1; if (k < .65) { k = .65; lines = x * k * F > cw ? 2 : 1; }
+      return sw.map((x, i) => { let k = Math.min(KP, cw / (x * F)), lines = 1; if (k < KMIN) { k = KMIN; lines = x * k * F > cw ? 2 : 1; }
         return { k, lines, bad: x * k * F > cw * 1.9 || word[i] * k * F > cw }; });
     };
     const ok = (F, cols) => {
@@ -986,13 +1035,18 @@
         if (lone) lone.style.gridColumn = '1 / -1';
         return;
       }
-      if (best.cols === 1) {   // one column: boxes only as wide as the longest name or place, centred
-        const need = Math.max(...tw.map(x => x * F), ...p.map((q, i) => q.lines > 1 ? 0 : sw[i] * q.k * F)) + side * F + px;
-        legend.style.gridTemplateColumns = `${Math.min(colW, need * 1.04)}px`; legend.style.justifyContent = 'center';
+      if (best.cols === 1) {   // one column: boxes only as wide as the longest name or place (measured as laid out), centred
+        legend.style.gridTemplateColumns = `${colW}px`; legend.style.justifyContent = 'center';
+        const need = Math.max(...cards.map((c, i) => {
+          const cr = c.getBoundingClientRect(), cs = getComputedStyle(c);
+          const chrome = c.lastElementChild.getBoundingClientRect().left - cr.left + parseFloat(cs.paddingRight) + parseFloat(cs.borderRightWidth);   // dot, gap and edges
+          return chrome + Math.max(tops[i].getBoundingClientRect().width, subs[i].classList.contains('two') ? 0 : subs[i].getBoundingClientRect().width);
+        }));
+        legend.style.gridTemplateColumns = `${Math.min(colW, Math.ceil(need + 4))}px`;
       } else { legend.style.gridTemplateColumns = `repeat(${best.cols}, minmax(0, 1fr))`; legend.style.justifyContent = ''; }
       if (lone) Object.assign(lone.style, { gridColumn: '1 / -1', justifySelf: 'center', width: colW + 'px' });
     };
-    let F = best.F; apply(F);
+    let F = best.F * Math.min(1, kn); apply(F);
     const cut = () => legend.scrollHeight > h + 1 || tops.some(t => t.scrollWidth > t.clientWidth + 1) ||
       subs.some(s => s.scrollWidth > s.clientWidth + 1 || (s.classList.contains('two') && s.scrollHeight > s.clientHeight + 1));
     for (let i = 0; i < 10 && F > 7 && cut(); i++) { F *= .95; apply(F); }
@@ -1032,9 +1086,24 @@
     fitLegend(nw, nh, namesCap(60), { x: .1 * ppi, y: .06 * ppi });
   }
 
+  const sz = k => Math.max(.4, Math.min(2, (Number(S[k]) || 100) / 100));   // a size slider as a multiplier (100% = automatic size)
+  // Warn (never fix it for them) when a title line runs past the middle of the dial at its size and height.
+  function titleCheck(title, lines, tfs, y, T) {
+    const box = $('titleWarn'); if (!box) return;
+    const room = R_BAND_IN - 10, over = [];
+    [...title.children].forEach((ts, i) => {
+      let w = 0; try { w = ts.getComputedTextLength(); } catch (e) {}
+      if (!w) w = lines[i].length * tfs * (T.charW || .55);
+      const base = y + i * tfs * 1.15, dy = Math.max(Math.abs(base - .75 * tfs - C), Math.abs(base + .25 * tfs - C));
+      const half = dy < room ? Math.sqrt(room * room - dy * dy) : 0;
+      if (w / 2 > half) over.push(i + 1);
+    });
+    box.hidden = !over.length;
+    if (over.length) box.textContent = (lines.length > 1 ? `Line ${over.join(' and ')} runs` : 'The title runs') + ' past the middle of the dial. Shorten it, make the text smaller, or move it up or down.';
+  }
   function drawDial(slots) {
     const T = theme();
-    const key = JSON.stringify([slots, faceKey(), frameLayout(), S.labels, S.title, S.depth, S.showTime, S.faceImage, S.armNames, S.legendPos, S.showArms, custOf()]);
+    const key = JSON.stringify([slots, faceKey(), frameLayout(), S.labels, S.title, S.depth, S.showTime, S.faceImage, S.armNames, S.legendPos, S.showArms, custOf(), S.szPlace, S.szTitle, S.titleUp]);
     if (key === dialKey) return;
     dialKey = key;
     applyPageTheme(T);
@@ -1105,7 +1174,7 @@
       return { lines, fit };
     });
     const smallest = Math.min(...specs.map(s => s.fit));
-    specs.forEach(s => { s.fs = Math.max(11, Math.min(s.fit, smallest * 1.35, T.cap)); });
+    specs.forEach(s => { s.fs = Math.max(11, Math.min(s.fit, smallest * 1.35, T.cap)) * sz('szPlace'); });   // Text Size slider scales the fitted size
     labelFs = Math.min(...specs.map(s => s.fs));
     const labelLayer = el('g', T.glow ? { filter: 'url(#glow)' } : {}, band);
 
@@ -1136,10 +1205,12 @@
     });
 
     if (deep) el('circle', { cx: C, cy: C, r: R_RING, fill: 'url(#bevel)' }, root);
-    const tfs = T.upper ? 26 : 34, tLines = String(S.title || '').split(/\r?\n/).map(x => x.trim()).filter(Boolean).slice(0, 3);
-    const title = el('text', { id: 'dialTitle', x: C, y: C + 122, 'text-anchor': 'middle', 'font-size': tfs, fill: T.titleColor, 'font-family': T.font, 'font-weight': T.weight, 'letter-spacing': T.spacing, opacity: .92 }, svg);
+    const tfs = (T.upper ? 26 : 34) * sz('szTitle'), tLines = String(S.title || '').split(/\r?\n/).map(x => x.trim()).filter(Boolean).slice(0, 3);
+    const tY = C + 122 - (Number(S.titleUp) || 0);
+    const title = el('text', { id: 'dialTitle', x: C, y: tY, 'text-anchor': 'middle', 'font-size': tfs, fill: T.titleColor, 'font-family': T.font, 'font-weight': T.weight, 'letter-spacing': T.spacing, opacity: .92 }, svg);
     if (T.glow) title.setAttribute('filter', 'url(#glow)');
     tLines.forEach((line, i) => { el('tspan', { x: C, dy: i ? (tfs * 1.15).toFixed(1) : 0 }, title).textContent = line; });
+    titleCheck(title, tLines, tfs, tY, T);
 
     handsLayer = el('g', { filter: 'url(#soft)' }, topSvg);
 
@@ -1240,7 +1311,8 @@
           h = hands[p.name] = { box, g, path, armText, tag, circle, t };
           if (angles[p.name] === undefined) angles[p.name] = target - 40;
         }
-        h.target = target; h.len = len;
+        h.target = target; h.len = len; h.rank = rank;
+        const ka = sz('szArm');
         if (script) {
           // The name itself is the arm: a thin wire leaves the centre with a small loop, runs into the
           // name (written in script along the arm) and carries on past it to a point.
@@ -1256,10 +1328,11 @@
           let fs = 64; h.armText.setAttribute('font-size', fs);
           let tw = 0; try { tw = h.armText.getComputedTextLength(); } catch (e) {}
           if (!tw) tw = p.name.length * fs * .42;
-          if (tw > room) { fs = Math.max(16, fs * room / tw); tw = tw * fs / 64; h.armText.setAttribute('font-size', fs.toFixed(1)); }
-          const r2 = r1 + tw;
+          if (tw > room) { fs = Math.max(16, fs * room / tw); tw = tw * fs / 64; }
+          fs *= ka; tw *= ka; h.armText.setAttribute('font-size', fs.toFixed(1));   // Name Size slider
+          const r2 = r1 + tw, tip = Math.max(len, r2 + 18);   // a bigger name pushes the point out rather than running past it
           h.mid = r1 + tw / 2;
-          h.path.setAttribute('d', `M${C},${C - 12} C${C + 26},${C - 22} ${C + 22},${C - 58} ${C},${C - 50} C${C - 14},${C - 44} ${C - 8},${C - 30} ${C},${C - 40} L${C},${C - r1 + 4} M${C},${C - r2 + 2} Q${C + 5},${C - (r2 + len) / 2} ${C},${C - len}`);
+          h.path.setAttribute('d', `M${C},${C - 12} C${C + 26},${C - 22} ${C + 22},${C - 58} ${C},${C - 50} C${C - 14},${C - 44} ${C - 8},${C - 30} ${C},${C - 40} L${C},${C - r1 + 4} M${C},${C - r2 + 2} Q${C + 5},${C - (r2 + tip) / 2} ${C},${C - tip}`);
           h.path.setAttribute('fill', 'none'); h.path.setAttribute('stroke', color); h.path.setAttribute('stroke-width', 3.2);
           h.path.setAttribute('stroke-linecap', 'round'); h.path.removeAttribute('filter');
           h.armText.setAttribute('fill', color); h.armText.setAttribute('stroke-width', (fs * .12).toFixed(1));
@@ -1275,7 +1348,7 @@
           h.tag.style.display = 'none'; h.armText.style.display = '';
           h.armText.textContent = p.name;
           const room = len - 70, fs = Math.max(11, Math.min(T.hand === 'ornate' || T.hand === 'sketch' ? 26 : 20, room / (p.name.length * T.charW * (T.upper ? 1 : 1.05) + 0.5)));
-          h.armText.setAttribute('font-size', fs.toFixed(1));
+          h.armText.setAttribute('font-size', (fs * ka).toFixed(1));
           h.armText.setAttribute('fill', textOn(color));
           h.armText.setAttribute('letter-spacing', T.upper ? 1 : 0);
           h.mid = 26 + (len - 26 - 26) / 2;
@@ -1288,12 +1361,15 @@
           const nm = p.name.length > 7 ? p.name.slice(0, 6) + '.' : p.name;
           h.t.textContent = nm;
           const base = (T.hand === 'ornate' && T.charW < .6) || T.hand === 'sketch' ? 22 : 15;
-          h.t.setAttribute('font-size', (nm.length > 5 ? base * 0.82 : base).toFixed(1));
+          h.t.setAttribute('font-size', ((nm.length > 5 ? base * 0.82 : base) * ka).toFixed(1));
+          h.circle.setAttribute('r', (34 * Math.max(1, ka)).toFixed(1));   // the tag grows with bigger names
         }
       });
     });
     for (const name in hands) if (!seen.has(name)) { hands[name].box.remove(); delete hands[name]; }
-    Object.values(hands).sort((a, b) => b.len - a.len).forEach(x => handsLayer.appendChild(x.box));   // shortest arm on top
+    // Stacking: the shortest arm goes on top so its name isn't hidden under a longer arm. Arms of the same length
+    // stack by the Family Members order, top of the list on top.
+    Object.values(hands).sort((a, b) => (b.len - a.len) || (b.rank - a.rank)).forEach(x => handsLayer.appendChild(x.box));
 
     legend.innerHTML = '';
     if (S.listBy === 'place') {
@@ -1597,6 +1673,7 @@
   function showTab(name) {
     document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === name));
     document.querySelectorAll('.tab').forEach(t => t.classList.toggle('on', t.dataset.tab === name));
+    const body = document.querySelector('.card .body'); if (body) body.scrollTop = 0;   // each tab opens at its top
   }
   document.querySelectorAll('#tabs button').forEach(b => b.onclick = () => { showTab(b.dataset.tab); b.scrollIntoView({ inline: 'nearest', block: 'nearest', behavior: 'smooth' }); });
   // show ‹ › with a fade when some tabs are scrolled out of sight
@@ -1710,6 +1787,27 @@
   $('quietTo').onchange = e => { S.quietTo = e.target.value || '07:00'; save(S); };
   document.querySelectorAll('.choices[data-key="soundVol"] button').forEach(b => b.addEventListener('click', () => { const k = placeSound('Home'); playSound(k === 'none' ? 'doorbell' : k, true); }));
   $('title').oninput = e => { S.title = e.target.value; save(S); dialKey = ''; render(); fx('title'); };
+  // ---- sliders: text sizes (100% = the automatic size) and the title's height ----
+  const SLIDES = {
+    szPlace: [60, 160, 5], szArm: [60, 160, 5], szTitle: [50, 200, 5], szListName: [60, 160, 5], szListPlace: [60, 140, 5],
+    titleUp: [-100, 320, 5] };   // dial units: the dial is 1000 across, so 10 = 1% of the dial
+  const slideText = (k, v) => k === 'titleUp' ? (v ? `${v > 0 ? 'Up' : 'Down'} ${Math.abs(v / 10)}%` : 'Normal') : `${v}%`;
+  document.querySelectorAll('.slide[data-num]').forEach(box => {
+    const k = box.dataset.num, [min, max, step] = SLIDES[k];
+    box.innerHTML = `<span>${k === 'titleUp' ? 'Lower' : 'Smaller'}</span><input type="range" min="${min}" max="${max}" step="${step}"><span>${k === 'titleUp' ? 'Higher' : 'Bigger'}</span><output></output><button class="undo" title="Back to normal">↺</button>`;
+    const r = box.querySelector('input');
+    const set = v => { S[k] = v; save(S); syncSlides(); dialKey = ''; render(); applyLayout(); fx(k); };
+    r.oninput = () => set(Number(r.value));
+    box.querySelector('.undo').onclick = () => set(DEFAULTS[k]);
+  });
+  function syncSlides() {
+    document.querySelectorAll('.slide[data-num]').forEach(box => {
+      const k = box.dataset.num, v = Number(S[k] ?? DEFAULTS[k]), r = box.querySelector('input');
+      if (document.activeElement !== r) r.value = v;
+      box.querySelector('output').textContent = slideText(k, v);
+      box.classList.toggle('own', v !== DEFAULTS[k]);
+    });
+  }
   $('faceImage').onchange = e => { S.faceImage = e.target.value.trim(); save(S); dialKey = ''; render(); fx('faceImage'); };
 
   function moveIn(arr, i, d) { const j = i + d; if (j < 0 || j >= arr.length) return arr; const a = arr.slice(); [a[i], a[j]] = [a[j], a[i]]; return a; }
@@ -1766,7 +1864,7 @@
     $('quietFrom').value = S.quietFrom || '22:00'; $('quietTo').value = S.quietTo || '07:00';
     $('dimFrom').value = S.dimFrom || '22:00'; $('dimTo').value = S.dimTo || '07:00'; $('dimLevel').value = S.dimLevel || 35;
     $('arriveSecs').value = S.arriveSecs || 60; chimeSel.value = S.chime || 'none';
-    showFrameInches(); syncCustom();
+    showFrameInches(); syncCustom(); syncSlides();
     syncChoices(); renderLists(); msg.textContent = '';
     if (tab) showTab(tab);
     panel.classList.add('open');
@@ -1889,6 +1987,7 @@
     'custom:band': ['band'], 'custom:band2': ['band'], 'custom:text': ['places'],
     legendPos: ['legend'], listBy: ['legend'], shortHomes: ['legend'], nameAnim: ['legend'], title: ['title'],
     arriveMsg: ['center'], arriveWords: ['center'], arriveSecs: ['center'], faceRotate: ['dial'], favFaces: ['dial'],
+    szPlace: ['places'], szArm: ['hands'], szTitle: ['title'], titleUp: ['title'], szListName: ['legend'], szListPlace: ['legend'],
     rotate: ['screen'], layout: ['screen'], lite: ['screen'], dimOn: ['screen'], frame: ['screen'], fGuide: ['screen'] };
   const FX_PARTS = {   // the objects that make up each part
     hands: () => handsLayer && handsLayer.style.display !== 'none' ? [...handsLayer.children] : [],
@@ -1899,7 +1998,7 @@
     dots: () => [...legend.querySelectorAll('.dot, .pd')] };
   // where each part's settings live: [tab, element to scroll to]
   const PICK_GO = { hands: ['layout', '[data-key="armNames"]'], places: ['layout', '[data-key="labels"]'], face: ['look', '#themeChoices'],
-    legend: ['layout', '[data-key="legendPos"]'], center: ['layout', '#title'] };
+    legend: ['layout', '[data-key="listBy"]'], center: ['layout', '#title'] };
   function fxRect(target) {
     const box = document.querySelector('.dialbox').getBoundingClientRect();
     if (target === 'legend') return { r: legend.getBoundingClientRect(), round: false };
@@ -1974,37 +2073,43 @@
   const HELP = {
     themeChoices: 'The overall look: colours, lettering and decoration. Each face remembers its own customizing below.',
     custColors: 'Pick your own colours for this face. The face keeps its own shading, so gradients and bevels still look right. ↺ puts one colour back.',
-    cFont: 'The lettering used for place names, people and the title. Every face\'s lettering is here, plus a few extras.',
-    cHand: 'The shape of the arms when people\'s names are shown as name tags (Layout tab).',
+    cFont: 'The lettering used for location names, family names and the title. Every face\'s lettering is here, plus a few extras.',
+    cHand: 'The shape of the arms when Names on the Arms is set to Name tags (Layout tab).',
     cDeco: 'A pattern drawn on the middle of the dial, behind the arms.',
     depth: '3D adds soft shadows under the arms. On the frame, Light graphics turns shadows off anyway.',
     faceImage: 'Use your own picture as the dial background. It must be a web address the clock can load, such as a file in the same GitHub folder.',
-    labels: 'Around the dial: names follow the curve. Along the arms: names read outward from the centre.',
+    labels: 'Around the dial: location names follow the curve. Along the arms: they read outward from the centre.',
     armNames: 'How each person is shown on their arm: a round tag at the tip, the name written along a wide arm, or the name itself forming the arm in script.',
     showTime: 'Adds normal hour and minute hands, so it also tells the time.',
     showArms: 'Hide the drawn arms if you put physical arms in front of the screen.',
-    legendPos: 'The list of people and where they are. In Maximize view its place comes from the frame measurements instead.',
-    nameAnim: 'What the side list does when someone\'s place changes.',
-    title: 'Optional words in the middle of the dial, like a family name. Press Enter for a second line (up to three).',
-    armLen: 'Arms of different lengths (set by the order on People & places), or all the same length.',
+    legendPos: 'Where the Who\'s Where list sits on this screen. Beside the clock on a wide screen, above or below it on a tall one. In Maximize view it sits in the frame\'s names window instead.',
+    nameAnim: 'What the Who\'s Where list does when someone\'s location changes.',
+    title: 'Optional words in the middle of the dial, like a family name. Press Enter for a second line (up to three). Text Size and Height are just below.',
+    armLen: 'Arms of different lengths, or all the same. Either way, the Family Members order on People & Places sets who is on top and who comes first when people share a location.',
     faceRotate: 'With two or more favourite faces (tap the ☆), the clock changes face on this schedule. Every screen shows the same face at the same time.',
     arriveMsg: 'Shows a short message in the middle of the clock when someone arrives.',
     arriveWords: 'Same words every time, or a mix like "made it home" and "raced home". Lost and Traveling always read as "is lost" or "is traveling".',
     arriveSecs: 'How long the arrival message stays on the clock.',
-    placeList: 'Order of the places around the dial, clockwise from the top.',
-    peopleList: 'Colour of each person\'s arm. The top of the list gets the longest arm.',
+    placeList: 'Order of the locations around the dial, clockwise from the top.',
+    peopleList: 'Colour of each person\'s arm. The order sets arm lengths (top is longest), who is on top, and the Who\'s Where list order.',
     layout: 'Automatic fits any screen. Maximize view sizes the dial and names to the windows of the wooden frame.',
     frameBox: 'Measure the frame\'s windows in inches with the screen held wide. The clock works out the percentages.',
     rotate: 'Which way the frame hangs. Turning it puts one side on top; the labels show which.',
     lite: 'Light turns off shadows and glows so slow screens like the frame stay smooth.',
-    dimOn: 'Darkens the screen between the times you pick, so it is not bright at night.'
+    dimOn: 'Darkens the screen between the times you pick, so it is not bright at night.',
+    szPlace: 'Makes the location names bigger or smaller than the size that fits automatically. Bigger names may run into each other.',
+    szArm: 'Makes the names on the family arms bigger or smaller.',
+    szTitle: 'Makes the title bigger or smaller. A warning shows if it runs past the middle of the dial.',
+    titleUp: 'Moves the title up or down in the middle of the dial.',
+    szListName: 'Makes the names in the Who\'s Where list bigger or smaller. Bigger names may need more rows or columns.',
+    szListPlace: 'Makes the locations under each name bigger or smaller, compared with the names.'
   };
   let tipEl = null, tipTimer = null;
   function hideTip() { clearTimeout(tipTimer); if (tipEl) tipEl.style.display = 'none'; }
   const canHover = matchMedia('(hover: hover) and (pointer: fine)').matches;
   panel.addEventListener('mouseover', e => {
     if (!helpers.tips || !canHover) return;
-    const el = e.target.closest('[data-key], [id]'); const k = el && (el.dataset.key || el.id);
+    const el = e.target.closest('[data-key], [data-num], [id]'); const k = el && (el.dataset.key || el.dataset.num || el.id);
     if (!k || !HELP[k]) { hideTip(); return; }
     clearTimeout(tipTimer);
     tipTimer = setTimeout(() => {
