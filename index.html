@@ -22,6 +22,39 @@
   /* two stacked layers: the dial (drawn once) and the moving hands on top (redrawn alone) */
   .dialbox { position: relative; width: min(99vmin, 100%); max-height: 99vh; aspect-ratio: 1 / 1; flex: none; }
   svg#clock { display: block; width: 100%; height: 100%; }
+  /* Face animations: their own layer between the dial and the arms, moved only with CSS animations
+     (no script per frame). Paused while the arms swing; not built at all with Light graphics. */
+  svg#clockAnim { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+  html.lite svg#clockAnim, html.arms-moving svg#clockAnim * { animation-play-state: paused !important; }
+  html.lite svg#clockAnim { display: none; }
+  #clockAnim .vb { transform-box: view-box; transform-origin: 500px 500px; }
+  #clockAnim .fb { transform-box: fill-box; transform-origin: center; }
+  @keyframes fc-spin { to { transform: rotate(360deg); } }
+  @keyframes fc-spin-r { to { transform: rotate(-360deg); } }
+  @keyframes fc-twinkle { 0%, 100% { opacity: .12; } 50% { opacity: 1; } }
+  @keyframes fc-fade { 0% { opacity: 0; } 4%, 28% { opacity: .5; } 33%, 100% { opacity: 0; } }
+  @keyframes fc-draw { 0% { stroke-dashoffset: 1; } 12%, 100% { stroke-dashoffset: 0; } }
+  @keyframes fc-frames3 { 0% { opacity: 1; } 33.333%, 100% { opacity: 0; } }
+  @keyframes fc-fall { from { transform: translateY(-360px); } to { transform: translateY(360px); } }
+  @keyframes fc-sway { 0%, 100% { transform: translateX(-16px); } 50% { transform: translateX(16px); } }
+  @keyframes fc-turn { to { transform: rotate(360deg); } }
+  @keyframes fc-firefly { 0%, 100% { opacity: 0; } 45%, 55% { opacity: .95; } }
+  @keyframes fc-ripple { from { transform: scale(.15); opacity: .6; } to { transform: scale(2.6); opacity: 0; } }
+  @keyframes fc-dash { to { stroke-dashoffset: -38; } }
+  @keyframes fc-pop { 0%, 100% { transform: scale(0); } 50% { transform: scale(1); } }
+  @keyframes fc-flutter { 0%, 100% { transform: rotate(-5deg); } 50% { transform: rotate(5deg); } }
+  @keyframes fc-tilt { 0%, 100% { transform: rotate(-6deg); } 50% { transform: rotate(6deg); } }
+  @keyframes fc-wobble { 0%, 100% { transform: rotate(-3deg); } 50% { transform: rotate(3deg); } }
+  @keyframes fc-sweep { 0% { transform: translateX(-820px); } 55%, 100% { transform: translateX(820px); } }
+  @keyframes fc-swim { from { transform: translateX(-440px); } to { transform: translateX(440px); } }
+  @keyframes fc-swim-l { from { transform: translateX(440px); } to { transform: translateX(-440px); } }
+  @keyframes fc-bob { 0%, 100% { transform: translateY(-7px); } 50% { transform: translateY(7px); } }
+  @keyframes fc-rise { 0% { transform: translateY(0); opacity: 0; } 10% { opacity: .85; } 85% { opacity: .6; } 100% { transform: translateY(-560px); opacity: 0; } }
+  @keyframes fc-weed { 0%, 100% { transform: rotate(-7deg); } 50% { transform: rotate(7deg); } }
+  @keyframes fc-squash { 0%, 100% { transform: scale(1, 1); } 50% { transform: scale(1.035, .965); } }
+  @keyframes fc-blink { 0%, 90%, 100% { transform: scaleY(1); } 94% { transform: scaleY(.08); } }
+  @keyframes fc-drip { 0%, 100% { transform: scaleY(.7); } 60% { transform: scaleY(1.2); } }
+  @keyframes fc-drop { 0%, 55% { transform: translateY(0); opacity: 0; } 60% { opacity: 1; } 100% { transform: translateY(150px); opacity: 0; } }
   svg#clockTop { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; will-change: transform; transform: translateZ(0); }
   .legend { display: grid; gap: .6em; font-size: clamp(14px, 2.2vmin, 22px); min-width: 14em; }
   .legend.hidden { display: none; }
@@ -177,6 +210,8 @@
   .undo { border: 1px solid #d9cbb0; background: #faf6ec; border-radius: 6px; cursor: pointer; width: 30px; height: 30px; }
   .crow:not(.own) .undo { visibility: hidden; }
   .hint { font-size: 12px; color: #7a6a55; margin: 6px 0 0; }
+  .lite-only { display: none; } html.lite .lite-only { display: block; }
+  html.lite [data-key="anim"] { opacity: .45; pointer-events: none; }
   h3.sect + .hint { margin: 2px 0 8px; }
   .warn { font-size: 12px; color: #9a2f1c; background: #fbe9e4; border-radius: 6px; padding: 6px 8px; margin: 6px 0 0; }
   .slide { display: flex; align-items: center; gap: 8px; font-size: 12px; color: #7a6a55; }
@@ -193,7 +228,7 @@
 </head>
 <body>
 <div class="wrap">
-  <div class="dialbox"><svg id="clock" viewBox="0 0 1000 1000" aria-label="Family location clock"></svg><svg id="clockTop" viewBox="0 0 1000 1000" aria-hidden="true"></svg></div>
+  <div class="dialbox"><svg id="clock" viewBox="0 0 1000 1000" aria-label="Family location clock"></svg><svg id="clockAnim" viewBox="0 0 1000 1000" aria-hidden="true"></svg><svg id="clockTop" viewBox="0 0 1000 1000" aria-hidden="true"></svg></div>
   <div class="legend" id="legend"></div>
 </div>
 <div id="dim"></div>
@@ -251,6 +286,13 @@
         <div class="choices" data-key="depth">
           <button data-v="flat">Flat</button>
           <button data-v="3d">3D<small>shadows under the arms</small></button>
+        </div>
+        <label>Face Animation</label>
+        <p class="hint">Gentle movement on the dial, like twinkling stars or swimming fish; it pauses while the arms swing.</p>
+        <p class="hint lite-only">Off while Graphics is set to Light (Screen tab).</p>
+        <div class="choices" data-key="anim">
+          <button data-v="true">On</button>
+          <button data-v="false">Off</button>
         </div>
         <label>Real Time</label>
         <p class="hint">Adds normal hour and minute hands, so the clock also tells the time.</p>
@@ -535,12 +577,14 @@
         pts.push([x, y]);
         el('circle', { cx: x.toFixed(1), cy: y.toFixed(1), r: (0.5 + s * s * 2.4).toFixed(2), fill: '#fff6d8', opacity: (0.35 + r() * 0.6).toFixed(2) }, stars);
       }
-      // a few made-up constellations
+      // a few made-up constellations (the animation layer draws its own, changing ones)
+      if (!animOn()) {
       const lines = el('g', { stroke: '#f0cf77', 'stroke-width': 1, opacity: .28, fill: 'none' }, g);
       for (let c = 0; c < 5; c++) {
         const a = c * 72 + 20, d = 150 + (c % 2) * 70, path = [];
         for (let k = 0; k < 5; k++) { const [x, y] = pt(d + (r() - .5) * 80, a + (r() - .5) * 40); path.push(`${k ? 'L' : 'M'}${x.toFixed(0)},${y.toFixed(0)}`); el('circle', { cx: x, cy: y, r: 2.6, fill: '#fff6d8', stroke: 'none', opacity: 2.5 }, lines); }
         el('path', { d: path.join(' ') }, lines);
+      }
       }
       // ring of moon phases
       const moons = el('g', {}, g);
@@ -554,7 +598,7 @@
       el('circle', { cx: C, cy: C, r: R_BAND_IN - 70, fill: 'none', stroke: '#f0cf77', 'stroke-width': 1, opacity: .35, 'stroke-dasharray': '1 9', 'stroke-linecap': 'round' }, g);
     },
     sketchRings(g, T) {
-      [R_RING - 3, R_BAND_IN + 3, R_BAND_IN - 4].forEach((r, i) => el('circle', { cx: C + (i - 1) * 1.5, cy: C + 1, r, fill: 'none', stroke: T.line, 'stroke-width': 1, opacity: .55 }, g));
+      if (!animOn()) [R_RING - 3, R_BAND_IN + 3, R_BAND_IN - 4].forEach((r, i) => el('circle', { cx: C + (i - 1) * 1.5, cy: C + 1, r, fill: 'none', stroke: T.line, 'stroke-width': 1, opacity: .55 }, g));
       const hatch = el('g', { stroke: T.line, 'stroke-width': .8, opacity: .25 }, g);
       for (let a = 0; a < 360; a += 3) { const [x0, y0] = pt(R_RING - 2, a), [x1, y1] = pt(R_RING + 14, a + 2); el('line', { x1: x0, y1: y0, x2: x1, y2: y1 }, hatch); }
     },
@@ -579,15 +623,14 @@
     grooves(g, T) {
       const gr = el('g', { fill: 'none', stroke: '#ffffff' }, g);
       for (let r = 160; r < R_RING; r += 3.2) el('circle', { cx: C, cy: C, r: r.toFixed(1), 'stroke-width': .6, opacity: (r % 19 < 3 ? .09 : .035) }, gr);
-      el('path', { d: sector(150, R_RING, 300, 340), fill: '#ffffff', opacity: .05 }, g);
-      el('path', { d: sector(150, R_RING, 120, 160), fill: '#ffffff', opacity: .05 }, g);
+      if (!animOn()) { el('path', { d: sector(150, R_RING, 300, 340), fill: '#ffffff', opacity: .05 }, g); el('path', { d: sector(150, R_RING, 120, 160), fill: '#ffffff', opacity: .05 }, g); }
       el('circle', { cx: C, cy: C, r: 150, fill: T.centerLabel || '#d9542b' }, g);
       el('circle', { cx: C, cy: C, r: 142, fill: 'none', stroke: '#fff4e6', 'stroke-width': 1.2, opacity: .6 }, g);
       el('circle', { cx: C, cy: C, r: 96, fill: 'none', stroke: '#fff4e6', 'stroke-width': .8, opacity: .35 }, g);
     },
     road(g, T) {
       el('path', { d: sector(R_BAND_IN - 58, R_BAND_IN - 4, 0, 359.99), fill: '#2a2a2c' }, g);
-      el('circle', { cx: C, cy: C, r: R_BAND_IN - 31, fill: 'none', stroke: '#f2c230', 'stroke-width': 4, 'stroke-dasharray': '22 16' }, g);
+      if (!animOn()) el('circle', { cx: C, cy: C, r: R_BAND_IN - 31, fill: 'none', stroke: '#f2c230', 'stroke-width': 4, 'stroke-dasharray': '22 16' }, g);
       el('circle', { cx: C, cy: C, r: R_BAND_IN - 8, fill: 'none', stroke: '#f4f4f4', 'stroke-width': 3 }, g);
       el('circle', { cx: C, cy: C, r: R_BAND_IN - 54, fill: 'none', stroke: '#f4f4f4', 'stroke-width': 3 }, g);
     },
@@ -618,7 +661,7 @@
     },
     pennants(g, T, slots) {                              // little felt pennants pointing out between the places
       const step = 360 / Math.max(slots.length, 1);
-      slots.forEach((_, i) => {
+      if (!animOn()) slots.forEach((_, i) => {
         const a = i * step + step / 2, [x0, y0] = pt(R_BAND_IN - 58, a - 4), [x1, y1] = pt(R_BAND_IN - 58, a + 4), [x2, y2] = pt(R_BAND_IN - 8, a);
         el('path', { d: `M${x0},${y0} L${x1},${y1} L${x2},${y2} Z`, fill: (T.segments ? T.segments.fills : [T.rim[1], T.rim[2]])[i % 2 ? 0 : 1], stroke: '#ffffff', 'stroke-width': 1.5, opacity: .9 }, g);
       });
@@ -628,7 +671,7 @@
       const lines = el('g', { stroke: '#7a5a2e', 'stroke-width': 1, opacity: .45, fill: 'none' }, g);
       for (let a = 0; a < 360; a += 22.5) { const [x, y] = pt(R_BAND_IN - 6, a); el('line', { x1: C, y1: C, x2: x, y2: y, 'stroke-dasharray': a % 90 ? '4 6' : 'none' }, lines); }
       [110, 190, 270].forEach(rr => el('circle', { cx: C, cy: C, r: rr, 'stroke-dasharray': '2 7' }, lines));
-      const rose = el('g', { opacity: .8 }, g);
+      const rose = el('g', { opacity: .8, display: animOn() ? 'none' : 'inline' }, g);
       [[0, 150], [90, 150], [180, 150], [270, 150], [45, 90], [135, 90], [225, 90], [315, 90]].forEach(([a, len], i) => {
         const [tx, ty] = pt(len, a), [lx, ly] = pt(len / 7, a - 45), [rx, ry] = pt(len / 7, a + 45);
         el('path', { d: `M${C},${C} L${lx},${ly} L${tx},${ty} Z`, fill: i < 4 ? '#7a2e1f' : '#8a6a3a' }, rose);
@@ -640,6 +683,7 @@
       const r = rng(5), s = T.season || seasonNow();
       for (let i = 0; i < 26; i++) {
         const [x, y] = pt(60 + r() * (R_BAND_IN - 100), r() * 360), z = 9 + r() * 12, rot = r() * 360;
+        if (animOn() && s !== 'summer') continue;   // the animation layer has falling ones instead
         if (s === 'winter') { const fl = el('g', { stroke: '#ffffff', 'stroke-width': 2, opacity: .55, 'stroke-linecap': 'round' }, g); for (let k = 0; k < 3; k++) { const a = rad(rot + k * 60); el('line', { x1: x - z * Math.cos(a), y1: y - z * Math.sin(a), x2: x + z * Math.cos(a), y2: y + z * Math.sin(a) }, fl); } }
         if (s === 'spring') { const fl = el('g', { opacity: .75 }, g); for (let k = 0; k < 5; k++) { const a = rad(rot + k * 72); el('circle', { cx: x + z * .45 * Math.cos(a), cy: y + z * .45 * Math.sin(a), r: z * .38, fill: '#f7b6c8' }, fl); } el('circle', { cx: x, cy: y, r: z * .22, fill: '#f6d55c' }, fl); }
         if (s === 'summer' && i < 1) { el('circle', { cx: C, cy: C - 150, r: 46, fill: '#ffd54f', opacity: .7 }, g); for (let k = 0; k < 12; k++) { const a = k * 30, [x0, y0] = [C + 58 * Math.cos(rad(a)), C - 150 + 58 * Math.sin(rad(a))], [x1, y1] = [C + 78 * Math.cos(rad(a)), C - 150 + 78 * Math.sin(rad(a))]; el('line', { x1: x0, y1: y0, x2: x1, y2: y1, stroke: '#ffd54f', 'stroke-width': 4, opacity: .7, 'stroke-linecap': 'round' }, g); } }
@@ -661,8 +705,56 @@
     },
     rays(g, T) {                                         // soft rays from the centre
       const n = 24, cl = isHex(T.text) ? T.text : '#ffffff';
-      for (let i = 0; i < n; i += 2) el('path', { d: sector(0, R_BAND_IN - 4, i * 360 / n, (i + 1) * 360 / n), fill: cl, opacity: .06 }, g);
+      if (!animOn()) for (let i = 0; i < n; i += 2) el('path', { d: sector(0, R_BAND_IN - 4, i * 360 / n, (i + 1) * 360 / n), fill: cl, opacity: .06 }, g);
     },
+    reef(g, T) {   // sand, coral and (when still) seaweed and fish
+      const cp = el('clipPath', { id: 'reefClip' }, g); el('circle', { cx: C, cy: C, r: R_BAND_IN - 2 }, cp);
+      const w = el('g', { 'clip-path': 'url(#reefClip)' }, g), r = rng(41);
+      for (let i = 0; i < 5; i++) el('path', { d: `M${C - 300 + i * 150},${C - 330} L${C - 250 + i * 150},${C - 330} L${C - 330 + i * 150},${C + 330} L${C - 400 + i * 150},${C + 330} Z`, fill: '#ffffff', opacity: .04 }, w);   // light from above
+      el('path', { d: `M${C - 340},${C + 238} Q${C - 170},${C + 200} ${C},${C + 232} T${C + 340},${C + 226} L${C + 340},${C + 340} L${C - 340},${C + 340} Z`, fill: '#e8d3a0' }, w);
+      [[-170, '#ff6f91'], [140, '#ff9f43'], [40, '#c77dff']].forEach(([dx, c]) => {   // branching coral
+        const x = C + dx, y = C + 232, br = el('g', { stroke: c, 'stroke-width': 9, 'stroke-linecap': 'round', fill: 'none' }, w);
+        el('path', { d: `M${x},${y} L${x},${y - 60} M${x},${y - 34} L${x - 28},${y - 70} M${x},${y - 46} L${x + 26},${y - 84} M${x - 28},${y - 70} L${x - 34},${y - 92}` }, br);
+      });
+      for (let i = 0; i < 14; i++) el('circle', { cx: C - 300 + r() * 600, cy: C + 250 + r() * 50, r: 2 + r() * 3, fill: '#c9b07a' }, w);
+      if (animOn()) return;
+      for (let i = 0; i < 6; i++) { const x = C - 230 + i * 92 + r() * 30, y = C + 250 - Math.abs(i - 2.5) * 12, h = 90 + r() * 70; el('path', { d: `M${x},${y} q-14,${-h / 3} 0,${-h * 2 / 3} t0,${-h / 3}`, fill: 'none', stroke: i % 2 ? '#2f9e6b' : '#4cbf7a', 'stroke-width': 7, 'stroke-linecap': 'round' }, w); }
+      [['clown', -120, -150, 26], ['tang', 110, -60, 28], ['yellow', -60, 60, 24], ['clown', 150, 120, 22]].forEach(([k, x, y, s], i) => fishShape(el('g', { transform: `translate(${C + x} ${C + y})${i % 2 ? ' scale(-1 1)' : ''}` }, w), k, s));
+    },
+    bowl(g, T) {   // gravel, a plant, the glass's shine and (when still) goldfish
+      const cp = el('clipPath', { id: 'bowlClip' }, g); el('circle', { cx: C, cy: C, r: R_BAND_IN - 2 }, cp);
+      const w = el('g', { 'clip-path': 'url(#bowlClip)' }, g), r = rng(43);
+      el('path', { d: arcPath(R_BAND_IN - 26, 300, 340), fill: 'none', stroke: '#ffffff', 'stroke-width': 10, 'stroke-linecap': 'round', opacity: .35 }, w);
+      el('path', { d: arcPath(R_BAND_IN - 26, 346, 352), fill: 'none', stroke: '#ffffff', 'stroke-width': 10, 'stroke-linecap': 'round', opacity: .35 }, w);
+      el('path', { d: `M${C - 340},${C + 246} Q${C},${C + 220} ${C + 340},${C + 246} L${C + 340},${C + 340} L${C - 340},${C + 340} Z`, fill: '#8a6a4a' }, w);
+      const stones = ['#e9c46a', '#f4a261', '#e76f51', '#2a9d8f', '#f1faee', '#a8dadc'];
+      for (let i = 0; i < 90; i++) el('circle', { cx: (C - 300 + r() * 600).toFixed(0), cy: (C + 238 + r() * 70).toFixed(0), r: (5 + r() * 5).toFixed(1), fill: stones[i % stones.length] }, w);
+      const px = C + 150, py = C + 236;
+      [-24, -8, 10, 26].forEach((dx, i) => el('path', { d: `M${px},${py} Q${px + dx * 1.6},${py - 70} ${px + dx * .8},${py - 120 - i * 10}`, fill: 'none', stroke: '#3a9d5d', 'stroke-width': 8, 'stroke-linecap': 'round' }, w));
+      if (animOn()) return;
+      [['gold', -90, -90, 34], ['gold2', 90, 40, 30]].forEach(([k, x, y, s], i) => fishShape(el('g', { transform: `translate(${C + x} ${C + y})${i ? ' scale(-1 1)' : ''}` }, w), k, s));
+    },
+    gears(g, T) {   // brass backplate with screws; the gears themselves (still or turning)
+      el('circle', { cx: C, cy: C, r: R_BAND_IN - 22, fill: 'none', stroke: '#8a6a22', 'stroke-width': 3, opacity: .7 }, g);
+      el('circle', { cx: C, cy: C, r: R_BAND_IN - 30, fill: 'none', stroke: '#8a6a22', 'stroke-width': 1, opacity: .5, 'stroke-dasharray': '2 6' }, g);
+      [30, 150, 270].forEach(a => { const [x, y] = pt(R_BAND_IN - 50, a); el('circle', { cx: x, cy: y, r: 9, fill: '#b08a3a', stroke: '#5e4416', 'stroke-width': 1.5 }, g); el('line', { x1: x - 6, y1: y, x2: x + 6, y2: y, stroke: '#5e4416', 'stroke-width': 2, transform: `rotate(${a} ${x} ${y})` }, g); });
+      if (animOn()) return;
+      const cp = el('clipPath', { id: 'gearClip' }, g); el('circle', { cx: C, cy: C, r: R_BAND_IN - 2 }, cp);
+      const w = el('g', { 'clip-path': 'url(#gearClip)' }, g);
+      GEARS.forEach(q => gearShape(w, q.x, q.y, q.r, q.teeth, T));
+    },
+    cartoon(g, T) {   // sunburst behind a smiling face (the face moves to the animation layer when it's on)
+      const n = 20;
+      for (let i = 0; i < n; i += 2) el('path', { d: sector(0, R_BAND_IN - 4, i * 360 / n, (i + 1) * 360 / n), fill: '#d8ccb0', opacity: .55 }, g);
+      el('circle', { cx: C, cy: C, r: R_BAND_IN - 10, fill: 'none', stroke: '#111', 'stroke-width': 4 }, g);
+      if (!animOn()) cartoonFace(g, T, false);
+    },
+    melt(g, T) {   // the ring drips into the face; a puddle gathers at the bottom
+      const fill = T.segments ? T.segments.fills[0] : T.rim[1];
+      el('path', { d: `${arcPath(R_BAND_IN + 4, 150, 210)} Q${C},${C + R_BAND_IN - 46} ${pt(R_BAND_IN + 4, 150)[0]},${pt(R_BAND_IN + 4, 150)[1]} Z`, fill, opacity: .95 }, g);
+      if (!animOn()) melts(T).forEach(d => dripShape(g, d, fill));
+    },
+    illusion(g, T) { if (!animOn()) illusionRings(g, false); else for (let k = 0; k < 13; k++) el('circle', { cx: C, cy: C, r: 48 + k * 22, fill: 'none', stroke: '#8a8a8a', 'stroke-width': 2 }, g); },
     geometry(g, T) {
       const cp = el('clipPath', { id: 'geoclip' }, g); el('circle', { cx: C, cy: C, r: R_BAND_IN - 2 }, cp);
       const gg = el('g', { 'clip-path': 'url(#geoclip)', fill: 'none' }, g);
@@ -672,9 +764,9 @@
         const x = C + col * R + (row % 2 ? R / 2 : 0), y = C + row * R * Math.sqrt(3) / 2;
         if (Math.hypot(x - C, y - C) < R_BAND_IN + R) el('circle', { cx: x, cy: y, r: R, stroke: '#6d5dfc', 'stroke-width': .8, opacity: .16 }, gg);
       }
-      // nested, turning hexagons
+      // nested, turning hexagons (turning for real in the animation layer)
       let size = 300;
-      for (let i = 0; i < 26; i++) {
+      for (let i = 0; i < 26 && !animOn(); i++) {
         const p = [];
         for (let k = 0; k < 6; k++) { const a = k * 60 + i * 7; const [x, y] = pt(size, a); p.push(`${k ? 'L' : 'M'}${x.toFixed(1)},${y.toFixed(1)}`); }
         el('path', { d: p.join(' ') + 'Z', stroke: i % 2 ? '#2ec4b6' : '#c9a0ff', 'stroke-width': 1.1, opacity: .35 }, gg);
@@ -682,6 +774,228 @@
       }
     }
   };
+
+  // ---------------- face animations ----------------
+  // Drawn into their own layer (svg#clockAnim) between the dial and the arms, and moved only by CSS animations,
+  // so nothing is redrawn by script while they run. They pause while the arms swing (html.arms-moving) and are
+  // not built at all with Light graphics. Each one belongs to a dial pattern, so a customized face keeps its own.
+  const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function animOn() { return S.anim !== false && !S.lite && !reduceMotion; }
+  const anim = (name, dur, delay = 0, fn = 'linear', extra = '') => `animation: ${name} ${dur.toFixed(2)}s ${fn} ${delay.toFixed(2)}s infinite;${extra}`;
+  const around = (x, y) => `transform-box: view-box; transform-origin: ${x.toFixed(1)}px ${y.toFixed(1)}px;`;
+
+  // small shapes shared by faces
+  function fishShape(g, kind, s) {   // a fish facing right, centred on 0,0, about 2s long
+    const body = { clown: '#ff7a1a', tang: '#2a6fdb', yellow: '#ffd21a', gold: '#ff8a1f', gold2: '#ffb347' }[kind];
+    const tail = kind === 'tang' ? '#ffd21a' : kind === 'gold' || kind === 'gold2' ? '#ff6a00' : body;
+    if (kind === 'gold' || kind === 'gold2') el('path', { d: `M${-s * .7},0 C${-s * 1.5},${-s * .9} ${-s * 2},${-s * .6} ${-s * 1.6},0 C${-s * 2},${s * .6} ${-s * 1.5},${s * .9} ${-s * .7},0 Z`, fill: tail, opacity: .9 }, g);
+    else el('path', { d: `M${-s * .8},0 L${-s * 1.45},${-s * .55} L${-s * 1.35},0 L${-s * 1.45},${s * .55} Z`, fill: tail }, g);
+    el('ellipse', { cx: 0, cy: 0, rx: s, ry: kind === 'yellow' ? s * .72 : s * .52, fill: body, stroke: 'rgba(0,0,0,.35)', 'stroke-width': 1.2 }, g);
+    if (kind === 'clown') [-.25, .35].forEach(x => el('ellipse', { cx: x * s, cy: 0, rx: s * .11, ry: s * .47, fill: '#ffffff', stroke: '#222', 'stroke-width': 1 }, g));
+    if (kind === 'tang') el('path', { d: `M${-s * .5},${-s * .1} Q${0},${-s * .45} ${s * .55},${-s * .05}`, fill: 'none', stroke: '#10204a', 'stroke-width': s * .12, 'stroke-linecap': 'round' }, g);
+    if (kind === 'yellow') el('path', { d: `M${-s * .2},${-s * .7} L${s * .2},${-s * 1.05} L${s * .45},${-s * .55} Z`, fill: body }, g);
+    el('circle', { cx: s * .62, cy: -s * .1, r: s * .13, fill: '#fff' }, g); el('circle', { cx: s * .66, cy: -s * .1, r: s * .07, fill: '#111' }, g);
+  }
+  function gearPath(x, y, r, teeth, depth) {
+    const p = [], n = teeth * 4;
+    for (let i = 0; i < n; i++) {
+      const a = i / n * Math.PI * 2, rr = (i % 4 < 2) ? r + depth / 2 : r - depth / 2;
+      p.push(`${i ? 'L' : 'M'}${(x + rr * Math.cos(a)).toFixed(1)},${(y + rr * Math.sin(a)).toFixed(1)}`);
+    }
+    return p.join(' ') + 'Z';
+  }
+  function gearShape(g, x, y, r, teeth, T) {
+    el('path', { d: gearPath(x, y, r, teeth, Math.max(10, r * .16)), fill: '#c9a14a', stroke: '#5e4416', 'stroke-width': 2 }, g);
+    el('circle', { cx: x, cy: y, r: r * .78, fill: 'none', stroke: '#8a6a22', 'stroke-width': 2 }, g);
+    const holes = teeth > 18 ? 6 : teeth > 10 ? 5 : 0;
+    for (let k = 0; k < holes; k++) { const a = k / holes * Math.PI * 2; el('circle', { cx: x + r * .48 * Math.cos(a), cy: y + r * .48 * Math.sin(a), r: r * .17, fill: T.face[2], stroke: '#8a6a22', 'stroke-width': 1.5 }, g); }
+    el('circle', { cx: x, cy: y, r: Math.max(6, r * .14), fill: '#e8cf8a', stroke: '#5e4416', 'stroke-width': 1.5 }, g);
+  }
+  // the gear train for Antique Gears: each one meshes with the one it hangs from and turns the other way
+  const GEARS = (() => {
+    const list = [{ x: C, y: C, r: 132, teeth: 26, dir: 1 }];
+    const add = (from, ang, r, teeth) => { const f = list[from], d = f.r + r; list.push({ x: f.x + d * Math.cos(rad(ang)), y: f.y + d * Math.sin(rad(ang)), r, teeth, dir: -f.dir }); };
+    add(0, 55, 72, 14); add(0, 200, 96, 19); add(1, 140, 44, 9); add(2, 280, 52, 10); add(0, 315, 58, 11);
+    return list;
+  })();
+  function melts(T) {   // where the ring drips into the top of the face
+    const r = rng(17), out = [];
+    for (let a = -64; a <= 64; a += 16 + r() * 10) out.push({ a, w: 7 + r() * 8, len: 30 + r() * 70 * Math.cos(a * Math.PI / 180) });
+    return out;
+  }
+  function dripShape(g, d, fill) {
+    const [x, y] = pt(R_BAND_IN + 8, d.a), w = d.w, L = d.len;
+    return el('path', { d: `M${x - w},${y} L${x - w},${y + L} Q${x - w},${y + L + w * 1.4} ${x},${y + L + w * 1.4} Q${x + w},${y + L + w * 1.4} ${x + w},${y + L} L${x + w},${y} Z`, fill }, g);
+  }
+  function cartoonFace(g, T, blink) {
+    [-1, 1].forEach(sd => {
+      const eg = el('g', blink ? { class: 'fb', style: anim('fc-blink', 4.2, -sd * .05, 'ease-in-out') } : {}, g);
+      const x = C + sd * 74, y = C - 118;
+      el('ellipse', { cx: x, cy: y, rx: 26, ry: 44, fill: '#111' }, eg);
+      el('path', { d: `M${x + 6},${y - 6} L${x + 22},${y - 30} L${x + 26},${y - 4} Z`, fill: '#f4ecd8' }, eg);   // the pie-cut shine
+    });
+    el('path', { d: `M${C - 64},${C + 34} Q${C},${C + 96} ${C + 64},${C + 34}`, fill: 'none', stroke: '#111', 'stroke-width': 9, 'stroke-linecap': 'round' }, g);
+    [-1, 1].forEach(sd => el('circle', { cx: C + sd * 118, cy: C - 46, r: 20, fill: '#e2574c', opacity: .35 }, g));
+  }
+  function illusionRings(g, spin) {
+    const ringW = 22;
+    for (let k = 0; k < 13; k++) {
+      const r0 = 26 + k * ringW, r1 = r0 + ringW, n = 32, off = k % 2 ? 360 / n / 2 : 0;
+      const rg = el('g', spin ? { class: 'vb', style: anim(k % 2 ? 'fc-spin-r' : 'fc-spin', 120 + k * 9) } : {}, g);
+      for (let i = 0; i < n; i += 2) el('path', { d: sector(r0, r1, i * 360 / n + off, (i + 1) * 360 / n + off), fill: '#1d1d1d' }, rg);
+      el('circle', { cx: C, cy: C, r: r1, fill: 'none', stroke: '#8a8a8a', 'stroke-width': 2 }, g);
+    }
+  }
+
+  const ANIMS = {
+    stars(g, T) {   // twinkling stars, and constellations that draw themselves in, linger and fade for new ones
+      const r = rng(21);
+      for (let i = 0; i < 30; i++) { const [x, y] = pt(Math.sqrt(r()) * (R_BAND_IN - 20), r() * 360); el('circle', { cx: x.toFixed(1), cy: y.toFixed(1), r: (1.2 + r() * 1.8).toFixed(1), fill: '#fff6d8', style: anim('fc-twinkle', 2.5 + r() * 4, -r() * 6, 'ease-in-out') }, g); }
+      for (let set = 0; set < 3; set++) {
+        const sg = el('g', { style: anim('fc-fade', 36, -set * 12) + 'opacity:0' }, g);
+        for (let c = 0; c < 4; c++) {
+          const a = c * 90 + set * 30 + r() * 20, d = 120 + r() * 120, path = [];
+          for (let k = 0, n = 4 + Math.floor(r() * 3); k < n; k++) { const [x, y] = pt(Math.max(40, d + (r() - .5) * 90), a + (r() - .5) * 44); path.push(`${k ? 'L' : 'M'}${x.toFixed(0)},${y.toFixed(0)}`); el('circle', { cx: x, cy: y, r: 2.8, fill: '#fff6d8' }, sg); }
+          el('path', { d: path.join(' '), pathLength: 1, 'stroke-dasharray': 1, fill: 'none', stroke: '#f0cf77', 'stroke-width': 1.3, style: anim('fc-draw', 36, -set * 12) }, sg);
+        }
+      }
+    },
+    sketchRings(g, T, slots, ctx) {   // stop-motion pencil: three slightly different drawings, swapped a few times a second
+      const r = rng(4);
+      for (let f = 0; f < 3; f++) {
+        const fg = el('g', { style: anim('fc-frames3', .75, -f * .25, 'step-end') }, ctx.free);
+        [R_RING - 3, R_BAND_IN + 3, R_BAND_IN - 4].forEach(rr => el('circle', { cx: C + (r() - .5) * 5, cy: C + (r() - .5) * 5, r: rr + (r() - .5) * 3, fill: 'none', stroke: T.line, 'stroke-width': 1, opacity: .55 }, fg));
+      }
+    },
+    grooves(g, T, slots, ctx) {   // the record turns slowly, title and all
+      const spin = el('g', { class: 'vb', style: anim('fc-spin', 24) }, ctx.free);
+      el('path', { d: sector(150, R_RING, 300, 340), fill: '#ffffff', opacity: .05 }, spin);
+      el('path', { d: sector(150, R_RING, 120, 160), fill: '#ffffff', opacity: .05 }, spin);
+      el('path', { d: arcPath(118, -40, 40), fill: 'none', stroke: '#fff4e6', 'stroke-width': 3, opacity: .45, 'stroke-linecap': 'round' }, spin);
+      ctx.title = el('g', {}, spin);
+    },
+    season(g, T) {   // snow, spring petals, summer fireflies or autumn leaves
+      const r = rng(8), s = T.season || seasonNow();
+      const n = s === 'summer' ? 16 : 24;
+      for (let i = 0; i < n; i++) {
+        if (s === 'summer') {
+          const [x, y] = pt(60 + r() * (R_BAND_IN - 90), r() * 360);
+          const sw = el('g', { style: anim('fc-sway', 4 + r() * 4, -r() * 6, 'ease-in-out') }, el('g', { transform: `translate(${x.toFixed(0)} ${y.toFixed(0)})` }, g));
+          el('circle', { r: 3.5, fill: '#fff7a8', style: anim('fc-firefly', 3 + r() * 3, -r() * 5, 'ease-in-out') }, sw);
+          continue;
+        }
+        const x = C + (r() * 2 - 1) * (R_BAND_IN - 10), dur = (s === 'winter' ? 10 : s === 'autumn' ? 9 : 12) + r() * 6;
+        const fall = el('g', { style: anim('fc-fall', dur, -r() * dur) }, el('g', { transform: `translate(${x.toFixed(0)} ${C})` }, g));
+        const sw = el('g', { style: anim('fc-sway', 3 + r() * 3, -r() * 4, 'ease-in-out') }, fall);
+        if (s === 'winter') el('circle', { r: (2.5 + r() * 3).toFixed(1), fill: '#ffffff', opacity: .85 }, sw);
+        else {
+          const z = s === 'spring' ? 6 : 9;
+          el('ellipse', { rx: z, ry: z * .5, fill: s === 'spring' ? '#f7b6c8' : ['#e0742a', '#c2412b', '#e3a92b', '#9c5a1c'][i % 4], opacity: .85, class: 'fb', style: anim('fc-turn', 3 + r() * 4, -r() * 4) }, sw);
+        }
+      }
+    },
+    lake(g) {   // rings spreading on the water
+      const r = rng(13);
+      for (let k = 0; k < 4; k++) {
+        const [x, y] = pt(60 + r() * (R_BAND_IN - 140), r() * 360);
+        for (let j = 0; j < 2; j++) el('circle', { cx: x.toFixed(0), cy: y.toFixed(0), r: 40, fill: 'none', stroke: '#e8f6ff', 'stroke-width': 2, class: 'fb', style: anim('fc-ripple', 7, -k * 1.75 - j * .7, 'ease-out') }, g);
+      }
+    },
+    road(g) { el('circle', { cx: C, cy: C, r: R_BAND_IN - 31, fill: 'none', stroke: '#f2c230', 'stroke-width': 4, 'stroke-dasharray': '22 16', style: anim('fc-dash', 1.6) }, g); },
+    starbursts(g) {   // sparkles popping in and out
+      const r = rng(31);
+      for (let i = 0; i < 7; i++) {
+        const [x, y] = pt(70 + r() * 200, r() * 360), s = 8 + r() * 8;
+        el('path', { d: `M${x},${y - s} Q${x},${y} ${x + s},${y} Q${x},${y} ${x},${y + s} Q${x},${y} ${x - s},${y} Q${x},${y} ${x},${y - s} Z`, fill: '#ffffff', class: 'fb', style: anim('fc-pop', 2.2 + r() * 1.5, -r() * 3, 'ease-in-out') }, g);
+      }
+    },
+    pennants(g, T, slots) {   // the pennants flutter
+      const step = 360 / Math.max(slots.length, 1), r = rng(6);
+      slots.forEach((_, i) => {
+        const a = i * step + step / 2, [x0, y0] = pt(R_BAND_IN - 58, a - 4), [x1, y1] = pt(R_BAND_IN - 58, a + 4), [x2, y2] = pt(R_BAND_IN - 8, a);
+        el('path', { d: `M${x0},${y0} L${x1},${y1} L${x2},${y2} Z`, fill: (T.segments ? T.segments.fills : [T.rim[1], T.rim[2]])[i % 2 ? 0 : 1], stroke: '#ffffff', 'stroke-width': 1.5, opacity: .9,
+          style: around((x0 + x1) / 2, (y0 + y1) / 2) + anim('fc-flutter', 1.6 + r(), -r() * 2, 'ease-in-out') }, g);
+      });
+    },
+    cockpit(g) {   // a faint artificial horizon that rolls gently
+      const cp = el('clipPath', { id: 'horizClip' }, g); el('circle', { cx: C, cy: C, r: 210 }, cp);
+      const h = el('g', { class: 'vb', style: anim('fc-tilt', 9, 0, 'ease-in-out') }, el('g', { 'clip-path': 'url(#horizClip)' }, g));
+      el('rect', { x: C - 260, y: C - 260, width: 520, height: 260, fill: '#2a6bb0', opacity: .14 }, h);
+      el('rect', { x: C - 260, y: C, width: 520, height: 260, fill: '#8a5a2a', opacity: .16 }, h);
+      el('line', { x1: C - 230, y1: C, x2: C + 230, y2: C, stroke: '#ffffff', 'stroke-width': 2, opacity: .35 }, h);
+      [-60, -30, 30, 60].forEach(dy => el('line', { x1: C - 30, y1: C + dy, x2: C + 30, y2: C + dy, stroke: '#ffffff', 'stroke-width': 1.5, opacity: .25 }, h));
+    },
+    geometry(g) {   // the nested hexagons turn
+      const spin = el('g', { class: 'vb', style: anim('fc-spin', 140) }, g);
+      let size = 300;
+      for (let i = 0; i < 26; i++) {
+        const p = []; for (let k = 0; k < 6; k++) { const [x, y] = pt(size, k * 60 + i * 7); p.push(`${k ? 'L' : 'M'}${x.toFixed(1)},${y.toFixed(1)}`); }
+        el('path', { d: p.join(' ') + 'Z', fill: 'none', stroke: i % 2 ? '#2ec4b6' : '#c9a0ff', 'stroke-width': 1.1, opacity: .35 }, spin); size *= .93;
+      }
+    },
+    map(g) {   // the compass rose settles back and forth like a real needle
+      const rose = el('g', { class: 'vb', style: anim('fc-wobble', 6, 0, 'ease-in-out') + 'opacity:.8' }, g);
+      [[0, 150], [90, 150], [180, 150], [270, 150], [45, 90], [135, 90], [225, 90], [315, 90]].forEach(([a, len], i) => {
+        const [tx, ty] = pt(len, a), [lx, ly] = pt(len / 7, a - 45), [rx, ry] = pt(len / 7, a + 45);
+        el('path', { d: `M${C},${C} L${lx},${ly} L${tx},${ty} Z`, fill: i < 4 ? '#7a2e1f' : '#8a6a3a' }, rose);
+        el('path', { d: `M${C},${C} L${rx},${ry} L${tx},${ty} Z`, fill: i < 4 ? '#c9a46a' : '#d8c49a' }, rose);
+      });
+    },
+    rays(g, T) {
+      const spin = el('g', { class: 'vb', style: anim('fc-spin', 200) }, g), n = 24, cl = isHex(T.text) ? T.text : '#ffffff';
+      for (let i = 0; i < n; i += 2) el('path', { d: sector(0, R_BAND_IN - 4, i * 360 / n, (i + 1) * 360 / n), fill: cl, opacity: .06 }, spin);
+    },
+    sheen(g) {   // a soft band of light passes over the face now and then
+      const tilt = el('g', { transform: `rotate(22 ${C} ${C})` }, g);
+      el('rect', { x: C - 60, y: C - 400, width: 90, height: 800, fill: '#ffffff', opacity: .09, style: anim('fc-sweep', 14, -3, 'ease-in-out') }, tilt);
+    },
+    // ---- the new faces ----
+    reef(g, T) { aquariumAnim(g, T, ['clown', 'tang', 'yellow', 'clown', 'tang'], true); },
+    bowl(g, T) { aquariumAnim(g, T, ['gold', 'gold2', 'gold'], false); },
+    gears(g, T) {
+      GEARS.forEach(q => gearShape(el('g', { style: around(q.x, q.y) + anim(q.dir > 0 ? 'fc-spin' : 'fc-spin-r', q.teeth * 2.4) }, g), q.x, q.y, q.r, q.teeth, T));
+    },
+    cartoon(g, T) {   // the whole face bounces a little and blinks
+      const b = el('g', { style: around(C, C + R_BAND_IN) + anim('fc-squash', 1.1, 0, 'ease-in-out') }, g);
+      cartoonFace(b, T, true);
+    },
+    melt(g, T) {   // the ring slowly drips into the face, letting a drop go now and then
+      const fill = T.segments ? T.segments.fills[0] : T.rim[1], r = rng(23);
+      melts(T).forEach((d, i) => {
+        const p = dripShape(g, d, fill);
+        p.setAttribute('style', 'transform-box: fill-box; transform-origin: 50% 0;' + anim('fc-drip', 7 + r() * 5, -r() * 8, 'ease-in-out'));
+        if (i % 2 === 0) { const [x, y] = pt(R_BAND_IN + 8, d.a); el('ellipse', { cx: x, cy: y + d.len + d.w * 2.2, rx: d.w * .55, ry: d.w * .75, fill, style: anim('fc-drop', 7 + r() * 5, -r() * 8, 'ease-in') }, g); }
+      });
+    },
+    illusion(g) { illusionRings(g, true); }
+  };
+  function aquariumAnim(g, T, kinds, reef) {
+    const r = rng(reef ? 41 : 43);
+    if (reef) for (let i = 0; i < 6; i++) {   // seaweed swaying from the sand
+      const x = C - 230 + i * 92 + r() * 30, y = C + 250 - Math.abs(i - 2.5) * 12, h = 90 + r() * 70;
+      el('path', { d: `M${x},${y} q-14,${-h / 3} 0,${-h * 2 / 3} t0,${-h / 3}`, fill: 'none', stroke: i % 2 ? '#2f9e6b' : '#4cbf7a', 'stroke-width': 7, 'stroke-linecap': 'round', style: around(x, y) + anim('fc-weed', 4 + r() * 2, -r() * 4, 'ease-in-out') }, g);
+    }
+    kinds.forEach((k, i) => {   // fish crossing back and forth at different depths and speeds
+      const y = C - 190 + i * (360 / kinds.length) + r() * 30, left = i % 2 === 1, dur = (reef ? 16 : 24) + r() * 12, s = (reef ? 22 : 30) + r() * 10;
+      const lane = el('g', { transform: `translate(${C} ${y.toFixed(0)})` }, g);
+      const swim = el('g', { style: anim(left ? 'fc-swim-l' : 'fc-swim', dur, -r() * dur) }, lane);
+      const bob = el('g', { style: anim('fc-bob', 2.5 + r() * 2, -r() * 3, 'ease-in-out') }, swim);
+      fishShape(el('g', left ? { transform: 'scale(-1 1)' } : {}, bob), k, s);
+    });
+    for (let i = 0; i < 12; i++) {   // bubbles
+      const x = C + (r() * 2 - 1) * 230, dur = 6 + r() * 6;
+      el('circle', { cx: x.toFixed(0), cy: C + 290, r: (3 + r() * 5).toFixed(1), fill: 'rgba(255,255,255,.18)', stroke: '#e8fbff', 'stroke-width': 1.5, style: anim('fc-rise', dur, -r() * dur, 'ease-in') }, g);
+    }
+  }
+  function drawAnim(T, slots) {
+    if (!animOn()) return null;
+    const kind = T.anim || T.decorBack, fn = kind && ANIMS[kind];
+    const defs = el('defs', {}, animSvg), cp = el('clipPath', { id: 'animClip' }, defs); el('circle', { cx: C, cy: C, r: R_BAND_IN - 2 }, cp);
+    const ctx = { free: el('g', {}, animSvg) };
+    const inside = el('g', { 'clip-path': 'url(#animClip)' }, animSvg);
+    if (fn) fn(inside, T, slots, ctx);
+    return { title: ctx.title || el('g', {}, animSvg) };
+  }
 
   // ---------------- themes ----------------
   const BASE = { weight: 600, upper: false, charW: .58, cap: 26, spacing: 0, lineH: 1.12, handStroke: 'none', tagText: null, ornament: 'none', shadow: false, glow: false, rough: false, segments: null, hubShape: 'circle', decorBack: null };
@@ -702,7 +1016,7 @@
       face: ['#f7ecd2', '#ead7ae', '#cdb07a'], rim: ['#f4dea0', '#c79b45', '#8d6620', '#e5c57a'], line: '#6b4c1c', text: '#3a2a1a',
       font: "'Dancing Script', 'Apple Chancery', 'Snell Roundhand', cursive", weight: 700, charW: .47, cap: 34, lineH: 1.05,
       nameFont: "'Dancing Script', 'Apple Chancery', cursive", hand: 'ornate', handStroke: '#2a1a08', tagFill: '#fbf3df',
-      hub: ['#fbe8b0', '#b8892f', '#5e4416'], hubStroke: '#3d2b0c', titleColor: '#5e4416', ornament: 'diamond', shadow: true,
+      hub: ['#fbe8b0', '#b8892f', '#5e4416'], hubStroke: '#3d2b0c', titleColor: '#5e4416', ornament: 'diamond', shadow: true, anim: 'sheen',
       palette: ['#8c1c13', '#1f3a68', '#2d5a27', '#5b2a6e', '#9a6a12', '#16615e', '#a4471d', '#3f4a57', '#7a1f4a', '#4b5d16']
     }),
     sketch: T_({
@@ -767,7 +1081,7 @@
       face: ['#1b2440', '#151c33', '#10162a'], rim: ['#3a4770', '#232c4a', '#1a2240', '#3a4770'], line: 'rgba(230,236,255,.18)', text: '#e6ecff',
       font: "'Inter', system-ui, -apple-system, sans-serif", weight: 600, upper: true, charW: .72, cap: 22, spacing: 2, lineH: 1.15,
       nameFont: "'Inter', system-ui, sans-serif", hand: 'slim', tagFill: '#10162a', tagText: '#ffffff',
-      hub: ['#ffffff', '#c9d3f2', '#8a96bd'], hubStroke: '#0b1020', titleColor: '#9aa8d6', ornament: 'dot',
+      hub: ['#ffffff', '#c9d3f2', '#8a96bd'], hubStroke: '#0b1020', titleColor: '#9aa8d6', ornament: 'dot', anim: 'sheen',
       palette: ['#ff6b6b', '#4dabf7', '#51cf66', '#cc5de8', '#fcc419', '#20c997', '#ff922b', '#91a7ff', '#f06595', '#a9e34b']
     }),
     minimal: T_({
@@ -825,15 +1139,75 @@
       face: ['#f8ecd0', '#f1dfb7', '#e3c993'], rim: ['#f2a33a', '#d9662b', '#a8461b', '#e88a30'], line: '#b45a24', text: '#5a2d0c',
       font: "'Righteous', 'Cooper Black', 'Arial Rounded MT Bold', sans-serif", weight: 400, upper: true, charW: .68, cap: 24, spacing: 1, lineH: 1.1,
       nameFont: "'Righteous', 'Arial Rounded MT Bold', sans-serif", hand: 'chunky', handStroke: '#3b1d08', tagFill: '#fff6e0',
-      hub: ['#ffd27a', '#e07b2c', '#8a3412'], hubStroke: '#3b1d08', titleColor: '#a8461b', ornament: 'sun', shadow: true,
+      hub: ['#ffd27a', '#e07b2c', '#8a3412'], hubStroke: '#3b1d08', titleColor: '#a8461b', ornament: 'sun', shadow: true, anim: 'sheen',
       palette: ['#c0392b', '#e67e22', '#d4a017', '#6b8e23', '#1f7a7a', '#8e3b5b', '#7b4a2a', '#3d5a80', '#b5651d', '#556b2f']
+    }),
+    aquarium: T_({
+      label: 'Aquarium', sub: 'tropical reef, fish, bubbles',
+      page: 'linear-gradient(180deg, #0f6e8c, #0a3d5c 60%, #06243a)', pageText: '#e8fbff', chip: 'rgba(232,251,255,.08)', chipBorder: 'rgba(232,251,255,.25)',
+      face: ['#2fb3d1', '#1a8db3', '#0f5f86'], rim: ['#bfefff', '#5fc3df', '#1f7fa3', '#9fe3f5'], line: 'rgba(232,251,255,.6)', text: '#ffffff',
+      font: "'Nunito', 'Avenir Next', sans-serif", weight: 700, charW: .6, cap: 24, spacing: .5, lineH: 1.1,
+      segments: { fills: ['#0d4f72', '#11618a'], gap: 1.2, border: '#bfefff' },
+      nameFont: "'Nunito', sans-serif", hand: 'slim', handStroke: '#06243a', tagFill: '#e8fbff', tagText: '#06243a',
+      hub: ['#ffffff', '#bfefff', '#5fc3df'], hubStroke: '#06243a', titleColor: '#ffffff', ornament: 'dot', shadow: true, decorBack: 'reef',
+      palette: ['#ff7a1a', '#ffd21a', '#ff6f91', '#c77dff', '#ffffff', '#7bff9e', '#ff4d4d', '#ffb3f0', '#fff38a', '#9ef0ff']
+    }),
+    goldfish: T_({
+      label: 'Goldfish Bowl', sub: 'gravel, plant, goldfish',
+      page: 'radial-gradient(circle at 50% 40%, #f6efe2, #d8cdb8 80%)', pageText: '#2b3a40', chip: 'rgba(43,58,64,.05)', chipBorder: 'rgba(43,58,64,.15)',
+      face: ['#d6f3f7', '#aee3ec', '#7ccad8'], rim: ['#ffffff', '#d7eef3', '#9cc7d1', '#f0fafc'], rimThin: true, line: 'rgba(30,80,95,.35)', text: '#1e4f5f',
+      font: "'Pacifico', cursive", weight: 400, charW: .55, cap: 28, lineH: 1.0,
+      segments: { fills: ['#f2fbfd', '#e1f4f8'], gap: 0 },
+      nameFont: "'Pacifico', cursive", hand: 'slim', tagFill: '#ffffff', tagText: '#1e4f5f',
+      hub: ['#ffffff', '#ffb347', '#ff6a00'], hubStroke: '#1e4f5f', titleColor: '#1e4f5f', ornament: 'dot', decorBack: 'bowl',
+      palette: ['#ff6a00', '#1e6fd9', '#d62976', '#2a9d8f', '#7b2cbf', '#e63946', '#3a7d44', '#c77d00', '#264653', '#ff4f9a']
+    }),
+    gears: T_({
+      label: 'Antique Gears', sub: 'brass, turning gears',
+      page: 'radial-gradient(circle at 50% 40%, #3b2a1a, #1c130b 75%)', pageText: '#f1dfb4', chip: 'rgba(241,223,180,.07)', chipBorder: 'rgba(201,161,74,.3)',
+      face: ['#5a4630', '#3f3020', '#2a1f14'], rim: ['#f0d68a', '#c9a14a', '#7a5a1c', '#e2c070'], line: '#c9a14a', text: '#f3dfa6',
+      font: "'IM Fell English SC', 'Iowan Old Style', Georgia, serif", weight: 400, charW: .6, cap: 26, spacing: .5, lineH: 1.1,
+      segments: { fills: ['#2a1f14', '#33261a'], gap: 1.2, border: '#c9a14a' },
+      nameFont: "'IM Fell English SC', Georgia, serif", hand: 'spoon', handStroke: '#1c130b', tagFill: '#2a1f14', tagText: '#f3dfa6',
+      hub: ['#f8e6a8', '#c9a14a', '#5e4416'], hubStroke: '#1c130b', titleColor: '#f0d68a', ornament: 'diamond', shadow: true, decorBack: 'gears',
+      palette: ['#e8c25a', '#b9d6f2', '#e98a6b', '#9fd8a8', '#d6a6f0', '#f4f1e8', '#ffb35c', '#7fd6d0', '#f28cb1', '#c7e07a']
+    }),
+    cartoon: T_({
+      label: '1930s Cartoon', sub: 'rubber-hose, gloved hands',
+      page: 'radial-gradient(circle at 50% 40%, #efe6cf, #c9bc9c 80%)', pageText: '#111111', chip: 'rgba(0,0,0,.05)', chipBorder: 'rgba(0,0,0,.25)',
+      face: ['#fbf4e2', '#f4ecd8', '#e6dbbf'], rim: ['#2a2a2a', '#111111', '#000000', '#222222'], line: '#111111', text: '#111111',
+      font: "'Fredoka', 'Arial Rounded MT Bold', sans-serif", weight: 600, upper: true, charW: .62, cap: 26, spacing: .5, lineH: 1.08,
+      segments: { fills: ['#f4ecd8', '#e9dfc4'], gap: 0 },
+      nameFont: "'Fredoka', sans-serif", hand: 'glove', handStroke: '#111111', tagFill: '#ffffff', tagText: '#111111',
+      hub: ['#444444', '#111111', '#000000'], hubStroke: '#000000', titleColor: '#b3261e', ornament: 'dot', decorBack: 'cartoon',
+      palette: ['#b3261e', '#1f4fa3', '#e3a008', '#2e7d32', '#6a1b9a', '#ef6c00', '#00838f', '#ad1457', '#5d4037', '#455a64']
+    }),
+    melting: T_({
+      label: 'Melting', sub: 'surreal, dripping dial',
+      page: 'linear-gradient(180deg, #8fb3d9, #e9c38f 62%, #b5835a)', pageText: '#2b1d10', chip: 'rgba(43,29,16,.06)', chipBorder: 'rgba(43,29,16,.2)',
+      face: ['#fbf6ea', '#f5ecd8', '#e9dcc0'], rim: ['#d9b56a', '#b08a3a', '#7a5a1c', '#c9a14a'], line: 'rgba(90,60,20,.45)', text: '#2b1a08',
+      font: "'Playfair Display', Georgia, serif", weight: 700, charW: .6, cap: 26, spacing: .5, lineH: 1.1,
+      segments: { fills: ['#d49a3a', '#c98d2f'], gap: 0 },
+      nameFont: "'Playfair Display', Georgia, serif", hand: 'brush', handStroke: 'none', tagFill: '#fbf3df', tagText: '#3a2a12',
+      hub: ['#f0d68a', '#b08a3a', '#5e4416'], hubStroke: '#3a2a12', titleColor: '#7a4a1c', shadow: true, decorBack: 'melt',
+      palette: ['#8c2f1c', '#1f4e79', '#2e6b3a', '#6a3d7a', '#b07a1a', '#1f6f6a', '#a3501f', '#4a4a4a', '#8a2f5a', '#5a6b1a']
+    }),
+    illusion: T_({
+      label: 'Optical Illusion', sub: 'rings that seem to move',
+      page: '#101010', pageText: '#f2f2f2', chip: 'rgba(255,255,255,.05)', chipBorder: 'rgba(255,255,255,.15)',
+      face: ['#f2f2f2', '#ebebeb', '#dcdcdc'], rim: ['#ffffff', '#cfcfcf', '#8a8a8a', '#eeeeee'], rimThin: true, line: '#1d1d1d', text: '#111111',
+      font: "'Bebas Neue', 'Arial Narrow', sans-serif", weight: 400, upper: true, charW: .6, cap: 30, spacing: 1.5, lineH: 1.05,
+      segments: { fills: ['#ffffff', '#f2f2f2'], gap: 0 }, titleHalo: '#ffffff',
+      nameFont: "'Bebas Neue', sans-serif", hand: 'slim', handStroke: '#ffffff', tagFill: '#ffffff', tagText: '#111111',
+      hub: ['#ffffff', '#e2574c', '#9a2a20'], hubStroke: '#111111', titleColor: '#e2574c', decorBack: 'illusion',
+      palette: ['#e2574c', '#1f6fd9', '#f2b705', '#16a34a', '#a855f7', '#ff7a1a', '#0891b2', '#db2777', '#65a30d', '#ffffff']
     })
   };
 
   // ---------------- settings (this device only) ----------------
   const KEY = 'family-clock-settings';
   try { if (!localStorage.getItem(KEY) && localStorage.getItem('weasley-clock-settings')) localStorage.setItem(KEY, localStorage.getItem('weasley-clock-settings')); } catch (e) {}
-  const DEFAULTS = { host: '', port: '8084', topic: 'clock/state', user: 'clock', pass: '', title: '', theme: 'enchanted', labels: 'curved', armNames: 'tag', depth: 'flat', showTime: false, legendPos: '', showArms: true, faceImage: '', order: null, peopleOrder: null, colors: {}, sound: 'home', soundType: 'doorbell', soundVol: 'medium', quietNight: true, rotate: 'none', lite: false, soundOn: true, placeSounds: {}, quietOn: true, quietFrom: '22:00', quietTo: '07:00', nameAnim: 'instant', arriveMsg: 'off', arriveWords: 'plain', listBy: 'person', shortHomes: true, arriveSecs: 60, dimOn: false, dimFrom: '22:00', dimTo: '07:00', dimLevel: 35, chime: 'none', chimeCount: false, layout: 'auto', armLen: 'order', favFaces: [], faceRotate: 'off', fGuide: false, custom: {}, fScrW: 13.49, fScrH: 7.63, fDial: 87.2, fDialX: 72.47, fDialY: 54.13, fNamesX: 19.28, fNamesY: 54.13, fNamesW: 34.11, fNamesH: 60.31, szPlace: 100, szArm: 100, szTitle: 100, titleUp: 0, szListName: 100, szListPlace: 100 };
+  const DEFAULTS = { host: '', port: '8084', topic: 'clock/state', user: 'clock', pass: '', title: '', theme: 'enchanted', labels: 'curved', armNames: 'tag', depth: 'flat', showTime: false, legendPos: '', showArms: true, faceImage: '', order: null, peopleOrder: null, colors: {}, sound: 'home', soundType: 'doorbell', soundVol: 'medium', quietNight: true, rotate: 'none', lite: false, soundOn: true, placeSounds: {}, quietOn: true, quietFrom: '22:00', quietTo: '07:00', nameAnim: 'instant', arriveMsg: 'off', arriveWords: 'plain', listBy: 'person', shortHomes: true, arriveSecs: 60, dimOn: false, dimFrom: '22:00', dimTo: '07:00', dimLevel: 35, chime: 'none', chimeCount: false, layout: 'auto', armLen: 'order', favFaces: [], faceRotate: 'off', fGuide: false, custom: {}, fScrW: 13.49, fScrH: 7.63, fDial: 87.2, fDialX: 72.47, fDialY: 54.13, fNamesX: 19.28, fNamesY: 54.13, fNamesW: 34.11, fNamesH: 60.31, szPlace: 100, szArm: 100, szTitle: 100, titleUp: 0, szListName: 100, szListPlace: 100, anim: true };
   let mem = null;
   let frameEdit = false;   // editing the wooden frame from its settings page: nothing is saved on this device
   // Maximize view (sized to the wooden frame's windows) only applies on the frame itself, or when editing/previewing it.
@@ -952,11 +1326,11 @@
    ['Special Elite', "'Special Elite', 'Courier New', monospace", 400, false, .62, 24, 0, 1.1],
    ['Fredoka', "'Fredoka', 'Arial Rounded MT Bold', sans-serif", 600, false, .58, 26, .3, 1.1]
   ].forEach(([nm, font, weight, upper, charW, cap, spacing, lineH]) => { FONTS[nm] = { label: nm + ' (extra)', props: { font, nameFont: font, weight, upper, charW, cap, spacing, lineH } }; });
-  const HANDS = { ornate: 'Fancy', slim: 'Slim', line: 'Thin line', sketch: 'Pencil arrow', chunky: 'Chunky', brush: 'Brush stroke', arrow: 'Road-sign arrow', needle: 'Needle', spoon: 'Spoon (extra)', paddle: 'Canoe paddle (extra)' };
-  const DECOS = { none: 'Plain', stars: 'Stars & moons', sketchRings: 'Pencil rings', starbursts: 'Starbursts', grooves: 'Record grooves', road: 'Road', cockpit: 'Gauge ticks', geometry: 'Geometric', lake: 'Ripples', pennants: 'Pennants', map: 'Compass rose', season: 'Season of the year', woodgrain: 'Wood grain', confetti: 'Confetti (extra)', rays: 'Sun rays (extra)' };
+  const HANDS = { ornate: 'Fancy', slim: 'Slim', line: 'Thin line', sketch: 'Pencil arrow', chunky: 'Chunky', brush: 'Brush stroke', arrow: 'Road-sign arrow', needle: 'Needle', spoon: 'Spoon (extra)', paddle: 'Canoe paddle (extra)', glove: 'Cartoon glove' };
+  const DECOS = { none: 'Plain', stars: 'Stars & moons', sketchRings: 'Pencil rings', starbursts: 'Starbursts', grooves: 'Record grooves', road: 'Road', cockpit: 'Gauge ticks', geometry: 'Geometric', lake: 'Ripples', pennants: 'Pennants', map: 'Compass rose', season: 'Season of the year', woodgrain: 'Wood grain', confetti: 'Confetti (extra)', rays: 'Sun rays (extra)', reef: 'Coral reef', bowl: 'Fish bowl', gears: 'Brass gears', cartoon: 'Cartoon face', melt: 'Melting drips', illusion: 'Illusion rings' };
 
   // ---------------- state ----------------
-  const svg = document.getElementById('clock'), topSvg = document.getElementById('clockTop'), legend = document.getElementById('legend'), statusEl = document.getElementById('status');
+  const svg = document.getElementById('clock'), topSvg = document.getElementById('clockTop'), animSvg = document.getElementById('clockAnim'), legend = document.getElementById('legend'), statusEl = document.getElementById('status');
   let lastState = null, angles = {}, hands = {}, dialKey = '', handsLayer, tagsLayer, timeLayer;
   const displaySlots = () => merge(S.order, (lastState && lastState.slots) || ['Home']);
   const peopleNames = () => ((lastState && lastState.people) || []).map(p => p.name);
@@ -1125,11 +1499,11 @@
   }
   function drawDial(slots) {
     const T = theme();
-    const key = JSON.stringify([slots, faceKey(), frameLayout(), S.labels, S.title, S.depth, S.showTime, S.faceImage, S.armNames, S.legendPos, S.showArms, custOf(), S.szPlace, S.szTitle, S.titleUp]);
+    const key = JSON.stringify([slots, faceKey(), frameLayout(), S.labels, S.title, S.depth, S.showTime, S.faceImage, S.armNames, S.legendPos, S.showArms, custOf(), S.szPlace, S.szTitle, S.titleUp, animOn()]);
     if (key === dialKey) return;
     dialKey = key;
     applyPageTheme(T);
-    svg.innerHTML = ''; topSvg.innerHTML = '';
+    svg.innerHTML = ''; topSvg.innerHTML = ''; animSvg.innerHTML = '';
     const deep = S.depth === '3d';
     svg.style.filter = topSvg.style.filter = (T.shadow || deep) ? 'drop-shadow(0 1.5vmin 3vmin rgba(0,0,0,.55))' : 'drop-shadow(0 .6vmin 1.6vmin rgba(0,0,0,.18))';
     const defs = el('defs', {}, svg);
@@ -1229,8 +1603,10 @@
     if (deep) el('circle', { cx: C, cy: C, r: R_RING, fill: 'url(#bevel)' }, root);
     const tfs = (T.upper ? 26 : 34) * sz('szTitle'), tLines = String(S.title || '').split(/\r?\n/).map(x => x.trim()).filter(Boolean).slice(0, 3);
     const tY = C + 122 - (Number(S.titleUp) || 0);
-    const title = el('text', { id: 'dialTitle', x: C, y: tY, 'text-anchor': 'middle', 'font-size': tfs, fill: T.titleColor, 'font-family': T.font, 'font-weight': T.weight, 'letter-spacing': T.spacing, opacity: .92 }, svg);
+    const an = drawAnim(T, slots);   // face animation layer (null when off): the title goes on top of it
+    const title = el('text', { id: 'dialTitle', x: C, y: tY, 'text-anchor': 'middle', 'font-size': tfs, fill: T.titleColor, 'font-family': T.font, 'font-weight': T.weight, 'letter-spacing': T.spacing, opacity: .92 }, an ? an.title : svg);
     if (T.glow) title.setAttribute('filter', 'url(#glow)');
+    if (T.titleHalo) Object.entries({ stroke: T.titleHalo, 'stroke-width': (tfs * .22).toFixed(1), 'paint-order': 'stroke', 'stroke-linejoin': 'round' }).forEach(([k, v]) => title.setAttribute(k, v));
     tLines.forEach((line, i) => { el('tspan', { x: C, dy: i ? (tfs * 1.15).toFixed(1) : 0 }, title).textContent = line; });
     titleCheck(title, tLines, tfs, tY, T);
 
@@ -1288,6 +1664,7 @@
       case 'arrow': return `M${C - 8},${C + 30} L${C - 8},${C - len + 34} L${C - 22},${C - len + 34} L${C},${C - len} L${C + 22},${C - len + 34} L${C + 8},${C - len + 34} L${C + 8},${C + 30} Z`;
       case 'spoon': return `M${C - 3.5},${C + 30} L${C - 3.5},${C - len + 64} C${C - 26},${C - len + 58} ${C - 22},${C - len - 4} ${C},${C - len} C${C + 22},${C - len - 4} ${C + 26},${C - len + 58} ${C + 3.5},${C - len + 64} L${C + 3.5},${C + 30} Z`;
       case 'paddle': return `M${C - 3.5},${C + 30} L${C - 3.5},${C - len + 96} C${C - 15},${C - len + 82} ${C - 15},${C - len + 10} ${C},${C - len} C${C + 15},${C - len + 10} ${C + 15},${C - len + 82} ${C + 3.5},${C - len + 96} L${C + 3.5},${C + 30} Z`;
+      case 'glove': return `M${C - 4},${C + 30} L${C - 4},${C - len + 74} L${C - 15},${C - len + 74} L${C - 15},${C - len + 66} L${C - 18},${C - len + 66} Q${C - 24},${C - len + 40} ${C - 8},${C - len + 34} L${C - 7},${C - len + 8} Q${C},${C - len - 4} ${C + 7},${C - len + 8} L${C + 8},${C - len + 36} Q${C + 24},${C - len + 38} ${C + 18},${C - len + 66} L${C + 15},${C - len + 66} L${C + 15},${C - len + 74} L${C + 4},${C - len + 74} L${C + 4},${C + 30} Z`;
       case 'needle': return `M${C - 6},${C + 50} L${C - 3},${C - len + 10} L${C},${C - len} L${C + 3},${C - len + 10} L${C + 6},${C + 50} Z`;
       default: return `M${C - 7},${C + 38} L${C - 3.5},${C - len + 46} L${C - 13},${C - len + 30} L${C},${C - len} L${C + 13},${C - len + 30} L${C + 3.5},${C - len + 46} L${C + 7},${C + 38} Z`;
     }
@@ -1490,6 +1867,7 @@
           h.tag.setAttribute('transform', `translate(${x.toFixed(1)} ${y.toFixed(1)})`);
         }
       }
+      document.documentElement.classList.toggle('arms-moving', moving);   // face animations wait for the arms
       if (moving) requestAnimationFrame(tick); else animating = false;
     };
     requestAnimationFrame(tick);
@@ -2019,7 +2397,7 @@
     legendPos: ['legend'], listBy: ['legend'], shortHomes: ['legend'], nameAnim: ['legend'], title: ['title'],
     arriveMsg: ['center'], arriveWords: ['center'], arriveSecs: ['center'], faceRotate: ['dial'], favFaces: ['dial'],
     szPlace: ['places'], szArm: ['hands'], szTitle: ['title'], titleUp: ['title'], szListName: ['legend'], szListPlace: ['legend'],
-    rotate: ['screen'], layout: ['screen'], lite: ['screen'], dimOn: ['screen'], frame: ['screen'], fGuide: ['screen'] };
+    anim: ['dial'], rotate: ['screen'], layout: ['screen'], lite: ['screen'], dimOn: ['screen'], frame: ['screen'], fGuide: ['screen'] };
   const FX_PARTS = {   // the objects that make up each part
     hands: () => handsLayer && handsLayer.style.display !== 'none' ? [...handsLayer.children] : [],
     places: () => [...svg.querySelectorAll('.fx-place')], band: () => [...svg.querySelectorAll('.fx-band')],
@@ -2139,7 +2517,8 @@
     layout: 'Automatic fits any screen. Maximize view sizes the dial and names to the windows of the wooden frame.',
     frameBox: 'Measure the frame\'s windows in inches with the screen held wide. The clock works out the percentages.',
     rotate: 'Which way the frame hangs. Turning it puts one side on top; the labels show which.',
-    lite: 'Light turns off shadows and glows so slow screens like the frame stay smooth.',
+    lite: 'Light turns off shadows, glows and face animations so slow screens like the frame stay smooth.',
+    anim: 'Each face has its own gentle movement. It pauses while the arms are moving, and is off with Light graphics (Screen tab).',
     dimOn: 'Darkens the screen between the times you pick, so it is not bright at night.',
     szPlace: 'Makes the location names bigger or smaller than the size that fits automatically. Bigger names may run into each other.',
     szArm: 'Makes the names on the family arms bigger or smaller.',
