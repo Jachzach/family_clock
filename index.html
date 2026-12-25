@@ -8,7 +8,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="robots" content="noindex, nofollow">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' wss: https://api.github.com; media-src 'self' https: data: blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' wss: https://api.github.com http://127.0.0.1:8080; media-src 'self' https: data: blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Family Clock</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -148,6 +148,9 @@
   html.frame-edit #sendFrame { display: block; } html.frame-edit .frame-only { display: block; }
   .helpers-btn { position: absolute; top: 14px; right: 58px; height: 32px; padding: 0 12px; border: 1px solid #d9cbb0; border-radius: 16px; background: #faf6ec; font: 13px system-ui, sans-serif; color: #5e4416; cursor: pointer; }
   .helpers-btn[aria-expanded="true"] { background: #5e4416; color: #fbf3df; }
+  .undo-btn { right: 150px; } .undo-btn:disabled { opacity: .4; cursor: default; }
+  .undo-btn .n { font-size: 11px; opacity: .7; margin-left: 3px; }
+  @media (max-width: 440px) { .undo-btn { right: 146px; padding: 0 10px; } .undo-btn .w { display: none; } }
   .helpers-pop { position: absolute; right: 14px; top: 52px; z-index: 3; width: min(330px, 86vw); background: #fff; border: 1px solid #d9cbb0; border-radius: 10px; padding: 10px 12px; box-shadow: 0 8px 24px rgba(0,0,0,.2); font-size: 14px; }
   .helpers-pop span { color: #8a7a62; font-size: 12px; }
   .helpers-pop label { display: flex; gap: 8px; align-items: flex-start; margin-top: 8px; cursor: pointer; }
@@ -201,7 +204,7 @@
 <div class="panel" id="panel">
   <div class="card">
     <header>
-      <h2>Clock settings</h2><button class="helpers-btn" id="helpersBtn" aria-expanded="false" aria-controls="helpersPop">Helpers</button><button class="x" id="closePanel" aria-label="Close settings">×</button>
+      <h2>Clock settings</h2><button class="helpers-btn undo-btn" id="undoBtn" disabled title="Nothing to undo">↶<span class="w"> Undo</span></button><button class="helpers-btn" id="helpersBtn" aria-expanded="false" aria-controls="helpersPop">Helpers</button><button class="x" id="closePanel" aria-label="Close settings">×</button>
       <div class="helpers-pop" id="helpersPop" hidden>
         <b>Editing Helpers</b> <span>(this device only)</span>
         <label><input type="checkbox" data-h="flash"> Flash the part of the clock that a change affects</label>
@@ -213,7 +216,7 @@
       <div class="tabs" id="tabs">
         <button data-tab="look" class="on">Style</button>
         <button data-tab="layout">Layout</button>
-        <button data-tab="people">People &amp; Places</button>
+        <button data-tab="people">Family &amp; Locations</button>
         <button data-tab="sounds">Sounds</button>
         <button data-tab="frame">Screen</button>
         <button data-tab="conn">Connection</button>
@@ -249,6 +252,12 @@
           <button data-v="flat">Flat</button>
           <button data-v="3d">3D<small>shadows under the arms</small></button>
         </div>
+        <label>Real Time</label>
+        <p class="hint">Adds normal hour and minute hands, so the clock also tells the time.</p>
+        <div class="choices" data-key="showTime">
+          <button data-v="false">Off</button>
+          <button data-v="true">Show hour &amp; minute hands</button>
+        </div>
         <label>Background Picture</label>
         <p class="hint">Optional: a web address the clock can load, such as face.png in the same GitHub folder.</p>
         <input type="text" id="faceImage" placeholder="face.png" autocapitalize="off" autocorrect="off">
@@ -275,7 +284,7 @@
         <label>Name Size</label>
         <div class="slide" data-num="szArm"></div>
         <label>Arm Lengths</label>
-        <p class="hint">Either way, the Family Members order (People &amp; Places tab) sets who is on top and who comes first when people share a location.</p>
+        <p class="hint">Either way, the Family Members order (Family &amp; Locations tab) sets who is on top and who comes first when people share a location.</p>
         <div class="choices" data-key="armLen">
           <button data-v="order">By the order<small>top of the list gets the longest</small></button>
           <button data-v="same">All the same</button>
@@ -284,11 +293,6 @@
         <div class="choices" data-key="showArms">
           <button data-v="true">Draw family arms</button>
           <button data-v="false">Hide them<small>for physical arms in front of the screen</small></button>
-        </div>
-        <label>Real Time</label>
-        <div class="choices" data-key="showTime">
-          <button data-v="false">Off</button>
-          <button data-v="true">Show hour &amp; minute hands</button>
         </div>
         <h3 class="sect">Title in the Middle</h3>
         <p class="hint">Optional words in the middle of the dial, like a family name; press Enter for up to three lines.</p>
@@ -846,7 +850,25 @@
     return s;
   }
   function load() { if (frameEdit || previewMode) return migrate(Object.assign({}, DEFAULTS, mem || {})); let s = null; try { s = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) {} return migrate(Object.assign({}, DEFAULTS, s || mem || {})); }
-  function save(s) { mem = s; if (previewMode) return; if (frameEdit) { schedulePreview(); return; } try { localStorage.setItem(KEY, JSON.stringify(s)); } catch (e) {} }
+  // ---- undo: the last three changes made in the settings. A slider drag or a burst of typing counts as one. ----
+  const UNDO_SKIP = ['host', 'port', 'topic', 'user', 'pass'];   // the connection is never undone
+  const snap = s => JSON.stringify(Object.fromEntries(Object.entries(s).filter(([k]) => !UNDO_SKIP.includes(k))));
+  let undoBase = null, undoStack = [], undoAt = 0, undoing = false;
+  function remember(s) {
+    const now = snap(s);
+    if (undoBase === null) { undoBase = now; return; }
+    if (now === undoBase) return;
+    const p = document.getElementById('panel');
+    if (!undoing && p && p.classList.contains('open') && Date.now() - undoAt > 1500) { undoStack.push(undoBase); if (undoStack.length > 3) undoStack.shift(); }
+    undoBase = now; undoAt = Date.now(); showUndo();
+  }
+  function showUndo() {
+    const b = document.getElementById('undoBtn'); if (!b) return;
+    b.disabled = !undoStack.length;
+    b.innerHTML = '↶<span class="w"> Undo</span>' + (undoStack.length ? `<span class="n">${undoStack.length}</span>` : '');
+    b.title = undoStack.length ? `Undo the last change (${undoStack.length} saved)` : 'Nothing to undo';
+  }
+  function save(s) { mem = s; remember(s); if (previewMode) return; if (frameEdit) { schedulePreview(); return; } try { localStorage.setItem(KEY, JSON.stringify(s)); } catch (e) {} }
   let S = load();
   if (!THEMES[S.theme]) S.theme = 'enchanted';
   const hasConnection = () => !!S.host;
@@ -1605,6 +1627,15 @@
     lastState = state; lastUpdated = state.updated ? new Date(state.updated) : new Date();
     render(); renderStatus();
     if (panel.classList.contains('open')) renderLists();
+    tellFrame();
+  }
+  // On the frame, tell its settings page (same Pi) that an update arrived, for Frame Health. Nothing about the
+  // family is sent, only that one came. Elsewhere this does nothing.
+  let toldAt = 0;
+  function tellFrame() {
+    if (!onFrame() || previewMode || frameEdit || Date.now() - toldAt < 60000) return;
+    toldAt = Date.now();
+    fetch('http://127.0.0.1:8080/seen', { method: 'POST', mode: 'no-cors', body: '1' }).catch(() => {});
   }
 
   // ---------------- minimal MQTT 3.1.1 over WebSocket (read-only) ----------------
@@ -1859,7 +1890,7 @@
   $('resetPlaces').onclick = () => { S.order = null; save(S); renderLists(); render(); };
   $('resetPeople').onclick = () => { S.peopleOrder = null; S.colors = {}; save(S); renderLists(); render(); };
   function openPanel(tab) {
-    S = load();
+    S = load(); undoBase = snap(S); showUndo();
     for (const k of ['host', 'port', 'topic', 'user', 'pass', 'title', 'faceImage']) $(k).value = S[k] || '';
     $('quietFrom').value = S.quietFrom || '22:00'; $('quietTo').value = S.quietTo || '07:00';
     $('dimFrom').value = S.dimFrom || '22:00'; $('dimTo').value = S.dimTo || '07:00'; $('dimLevel').value = S.dimLevel || 35;
@@ -1916,7 +1947,7 @@
         let data = {}; try { data = JSON.parse(decodeURIComponent(escape(atob(String(d.setup || '').trim())))); } catch (err) {}
         delete data.pass;
         frameWin = e.source; frameOrigin = e.origin;
-        mem = migrate(Object.assign({}, DEFAULTS, data, { pass: String(d.pass || '') })); S = load();
+        mem = migrate(Object.assign({}, DEFAULTS, data, { pass: String(d.pass || '') })); S = load(); undoBase = snap(S); undoStack = []; showUndo();
         dialKey = ''; hands = {}; render(); updateDim(); applyLayout();
         if (hasConnection()) connect(); else { wantDemo = true; startDemo(); }
         openPanel('look');
@@ -1962,7 +1993,7 @@
       const d = e.data || {};
       if (d.type === 'fc-preview') {
         const was = JSON.stringify([S.host, S.port, S.topic, S.user, S.pass]);
-        mem = migrate(Object.assign({}, DEFAULTS, d.s)); S = load();
+        mem = migrate(Object.assign({}, DEFAULTS, d.s)); S = load(); undoBase = snap(S); undoStack = []; showUndo();
         dialKey = ''; hands = {}; render(); updateDim(); applyRotation(); applyLayout();
         const now = JSON.stringify([S.host, S.port, S.topic, S.user, S.pass]);
         if (!started || now !== was) { started = true; if (hasConnection()) connect(); else { wantDemo = true; startDemo(); } }
@@ -2066,6 +2097,19 @@
     helpers[c.dataset.h] = c.checked; try { localStorage.setItem(HELPERS_KEY, JSON.stringify(helpers)); } catch (e) {}
     applyHelpers(); if (!helpers.tips) hideTip();
   });
+  $('undoBtn').onclick = () => {
+    if (!undoStack.length) return;
+    const back = JSON.parse(undoStack.pop());
+    UNDO_SKIP.forEach(k => { back[k] = S[k]; });
+    undoing = true; S = migrate(Object.assign({}, DEFAULTS, back)); save(S); undoing = false; undoAt = 0;
+    for (const k of ['title', 'faceImage']) $(k).value = S[k] || '';
+    $('quietFrom').value = S.quietFrom || '22:00'; $('quietTo').value = S.quietTo || '07:00';
+    $('dimFrom').value = S.dimFrom || '22:00'; $('dimTo').value = S.dimTo || '07:00'; $('dimLevel').value = S.dimLevel || 35;
+    $('arriveSecs').value = S.arriveSecs || 60; chimeSel.value = S.chime || 'none';
+    showFrameInches(); syncCustom(); syncSlides(); syncChoices(); renderLists();
+    dialKey = ''; hands = {}; render(); applyLayout(); updateDim(); showUndo();
+    msg.textContent = undoStack.length ? `Undone. ${undoStack.length} more saved.` : 'Undone.';
+  };
   $('helpersBtn').onclick = () => { const p = $('helpersPop'), open = p.hidden; p.hidden = !open; $('helpersBtn').setAttribute('aria-expanded', open); };
   applyHelpers();
 
@@ -2085,7 +2129,7 @@
     legendPos: 'Where the Who\'s Where list sits on this screen. Beside the clock on a wide screen, above or below it on a tall one. In Maximize view it sits in the frame\'s names window instead.',
     nameAnim: 'What the Who\'s Where list does when someone\'s location changes.',
     title: 'Optional words in the middle of the dial, like a family name. Press Enter for a second line (up to three). Text Size and Height are just below.',
-    armLen: 'Arms of different lengths, or all the same. Either way, the Family Members order on People & Places sets who is on top and who comes first when people share a location.',
+    armLen: 'Arms of different lengths, or all the same. Either way, the Family Members order on Family & Locations sets who is on top and who comes first when people share a location.',
     faceRotate: 'With two or more favourite faces (tap the ☆), the clock changes face on this schedule. Every screen shows the same face at the same time.',
     arriveMsg: 'Shows a short message in the middle of the clock when someone arrives.',
     arriveWords: 'Same words every time, or a mix like "made it home" and "raced home". Lost and Traveling always read as "is lost" or "is traveling".',

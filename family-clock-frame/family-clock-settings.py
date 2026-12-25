@@ -105,6 +105,122 @@ def wifi_name():
         return ''
 
 
+def wifi_signal():
+    """Signal strength of the Wi-Fi the frame is on, 0-100 (None if unknown)."""
+    try:
+        out = subprocess.run(['nmcli', '-t', '-f', 'active,signal', 'dev', 'wifi'], capture_output=True, text=True, timeout=10).stdout
+        line = next((l for l in out.splitlines() if l.startswith('yes:')), '')
+        return int(line.split(':', 1)[1]) if line else None
+    except Exception:
+        return None
+
+
+def feed_reachable():
+    """Can the frame reach the family's message server? (A plain connection test; nothing is sent.)"""
+    import socket
+    d = decode(read_conf().get('SETUP_CODE', '')) or {}
+    host, port = d.get('host', ''), int(d.get('port') or 8084)
+    if not host:
+        return None
+    try:
+        socket.create_connection((host, port), timeout=4).close()
+        return True
+    except OSError:
+        return False
+
+
+def protection_on():
+    try:
+        return any(l.split()[1] == '/' and l.split()[2] == 'overlay' for l in open('/proc/mounts'))
+    except Exception:
+        return None
+
+
+def cpu_temp():
+    try:
+        return int(open('/sys/class/thermal/thermal_zone0/temp').read()) / 1000
+    except Exception:
+        return None
+
+
+def power_ok():
+    """False if the Pi has seen low power since it started (vcgencmd get_throttled), None if it can't tell."""
+    try:
+        out = subprocess.run(['vcgencmd', 'get_throttled'], capture_output=True, text=True, timeout=5).stdout
+        bits = int(out.strip().split('=')[1], 16)
+        return not (bits & 0x50005)   # under-voltage or throttling, now or since boot
+    except Exception:
+        return None
+
+
+def uptime_text():
+    try:
+        sec = float(open('/proc/uptime').read().split()[0])
+    except Exception:
+        return ''
+    return ago(sec, suffix='')
+
+
+def ago(sec, suffix=' ago'):
+    if sec < 90:
+        return 'just now' if suffix else 'under a minute'
+    for size, unit in ((86400, 'day'), (3600, 'hour'), (60, 'minute')):
+        if sec >= size:
+            n = int(sec // size)
+            return f'{n} {unit}{"s" if n != 1 else ""}{suffix}'
+
+
+seen = {'at': 0, 'updated': ''}   # the clock screen reports here each time a family update arrives (see /seen)
+
+
+def health():
+    """Rows for the Frame Health card: (dot colour, label, value, advice or '')."""
+    rows = []
+    name, sig = wifi_name(), wifi_signal()
+    if not name:
+        rows.append(('red', 'Wi-Fi', 'not connected', 'The frame shows a Set up Wi-Fi screen. Follow the steps on it.'))
+    else:
+        word = 'strong' if sig is None or sig >= 60 else 'OK' if sig >= 35 else 'weak'
+        rows.append(('green' if word != 'weak' else 'amber', 'Wi-Fi', f'{html.escape(name)} ({word}{f", {sig}%" if sig is not None else ""})',
+                     '' if word != 'weak' else 'A weak signal can delay updates. Try moving the router or the frame closer.'))
+    feed = feed_reachable()
+    if feed is not None:
+        rows.append(('green' if feed else 'red', 'Family updates', 'can reach the server' if feed else 'cannot reach the server',
+                     '' if feed else 'Check the internet is working on another device. If it is, try Restart the clock below.'))
+    if seen['at']:
+        age = time.time() - seen['at']
+        rows.append(('green' if age < 6 * 3600 else 'amber', 'Last update shown', ago(age),
+                     '' if age < 6 * 3600 else 'Updates arrive whenever someone moves, so a quiet day is normal. If people have moved, try Restart the clock.'))
+    rows.append(('green' if clock_running() else 'amber', 'Clock screen', 'running' if clock_running() else 'starting or stopped',
+                 '' if clock_running() else 'Give it a minute after a restart. If it stays this way, try Restart the clock.'))
+    prot = protection_on()
+    if prot is not None:
+        rows.append(('green' if prot else 'amber', 'SD card protection', 'on' if prot else 'off',
+                     '' if prot else 'Fine during an update. Otherwise, unplugging the frame without shutting down could damage the card.'))
+    t = cpu_temp()
+    if t is not None:
+        rows.append(('green' if t < 70 else 'amber' if t < 80 else 'red', 'Temperature', f'{t:.0f}°C',
+                     '' if t < 70 else 'Running hot. Make sure the vents on the back aren\'t covered.'))
+    pw = power_ok()
+    if pw is not None:
+        rows.append(('green' if pw else 'amber', 'Power', 'good' if pw else 'low power seen',
+                     '' if pw else 'The power adapter or cable may be too weak. Use the one that came with the frame.'))
+    up = uptime_text()
+    if up:
+        rows.append(('green', 'On for', up, ''))
+    return rows
+
+
+def health_html():
+    dots = {'green': '#1d9e75', 'amber': '#d48a1a', 'red': '#c0392b'}
+    out = ['<table class="health">']
+    for colour, label, value, advice in health():
+        out.append(f'<tr><td><i style="background:{dots[colour]}"></i>{label}</td><td><b>{value}</b>'
+                   + (f'<small>{advice}</small>' if advice else '') + '</td></tr>')
+    out.append('</table><p style="margin:10px 0 0;font-size:15px"><a href="/">Check again</a></p>')
+    return '\n'.join(out)
+
+
 def clock_running():
     try:
         r = subprocess.run(['systemctl', 'is-active', 'family-clock-kiosk'], capture_output=True, text=True, timeout=10)
@@ -195,30 +311,37 @@ button{{width:100%;margin-top:16px;padding:14px;font:inherit;font-weight:700;bor
 button.light{{background:#efe6d2;color:#2b2116}}
 .msg{{padding:12px 14px;border-radius:10px;margin-top:14px;font-weight:600}}
 .ok{{background:#e1f5ee;color:#085041}} .bad{{background:#fcebeb;color:#791f1f}}
+.health{{width:100%;border-collapse:collapse;font-size:16px}} .health td{{padding:7px 0;vertical-align:top;border-top:1px solid #f0e8d8}}
+.health tr:first-child td{{border-top:0}} .health td:first-child{{width:45%;color:#6d5f53}}
+.health i{{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:8px}}
+.health small{{color:#6d5f53;font-size:14px;margin-top:2px}}
+p.sub{{margin:0;color:#6d5f53;font-size:15px}}
 </style></head><body><main>
-<h1>Family clock frame</h1>
-<div class="card">Wi-Fi: <b>{wifi}</b><br>Clock: <b>{state}</b></div>
+<h1>Family Clock Frame</h1>
 {message}
-<h2>Change the clock's settings</h2>
+<h2>Frame Health</h2>
+<p class="sub">A quick check of the frame. Anything amber or red has a tip under it.</p>
+<div class="card">{health}</div>
+<h2>Change the Clock's Settings</h2>
 <div class="card">
 <p style="margin:0">Opens the clock page in a new tab with everything the frame shows now: the family, colours, order, sounds, and the screen fit. Change what you like, then tap <b>Send to the frame</b>. Nothing is saved on the phone or computer you use.</p>
 <label>Frame password <small>On the label on the back of the frame.</small><input id="editPass" type="password" autocomplete="off"></label>
 <button type="button" id="openEdit">Open the clock settings</button>
 <div id="editMsg"></div></div>
-<h2>Or paste a setup code</h2>
+<h2>Or Paste a Setup Code</h2>
 <div class="card"><form method="post" action="/save">
 <p style="margin:0;color:#6d5f53;font-size:15px">A code copied from any clock page (gear ⚙ → Connection → Copy this device's code). Only the look changes: the frame keeps its family, its fit and its direction.</p>
 <label>Setup code<textarea name="code" required autocapitalize="off" autocorrect="off" spellcheck="false"></textarea></label>
 <label>Frame password<input name="password" type="password" required autocomplete="off"></label>
 <button class="light">Save and restart the clock</button></form></div>
-<h2>Which way the frame hangs</h2>
+<h2>Which Way the Frame Hangs</h2>
 <div class="card"><form method="post" action="/direction">
 <label>Screen direction<select name="rotate" style="width:100%;font:inherit;padding:12px;border:1px solid #cdbfa5;border-radius:10px">{directions}</select></label>
 <label>Frame password<input name="password" type="password" required autocomplete="off"></label>
 <button class="light">Save and restart the clock</button></form></div>
-<h2>Frame software</h2>
+<h2>Frame Software</h2>
 <div class="card">{software}</div>
-<h2>Restart the clock</h2>
+<h2>Restart the Clock</h2>
 <div class="card"><form method="post" action="/restart">
 <label>Frame password<input name="password" type="password" required autocomplete="off"></label>
 <button class="light">Restart the clock</button></form></div>
@@ -270,9 +393,7 @@ class Handler(BaseHTTPRequestHandler):
         cur = (decode(read_conf().get('SETUP_CODE', '')) or {}).get('rotate', 'none')
         directions = ''.join(f'<option value="{k}"{" selected" if k == cur else ""}>{v}</option>' for k, v in DIRECTIONS.items())
         threading.Thread(target=check_updates, daemon=True).start()
-        body = PAGE.format(wifi=html.escape(wifi_name() or 'not connected'), software=self.software(),
-                           state='running' if clock_running() else 'starting or stopped',
-                           message=message, directions=directions).encode()
+        body = PAGE.format(health=health_html(), software=self.software(), message=message, directions=directions).encode()
         self.send_response(status)
         self.send_header('Content-Type', 'text/html; charset=utf-8')
         self.send_header('Cache-Control', 'no-store')
@@ -322,6 +443,15 @@ class Handler(BaseHTTPRequestHandler):
         self.page()
 
     def do_POST(self):
+        if self.path == '/seen':                # the clock screen on this frame reports each family update it shows
+            if self.client_address[0] not in ('127.0.0.1', '::1'):
+                return self.send_json({'ok': False}, 403)
+            self.rfile.read(min(int(self.headers.get('Content-Length') or 0), 200))
+            seen['at'] = time.time()
+            self.send_response(204)
+            self.send_header('Access-Control-Allow-Origin', CLOCK_ORIGIN)
+            self.end_headers()
+            return
         n = min(int(self.headers.get('Content-Length') or 0), 200000)
         form = {k: v[0] for k, v in urllib.parse.parse_qs(self.rfile.read(n).decode('utf-8', 'replace')).items()}
         bad = lambda t: self.page(f'<div class="msg bad">{t}</div>', 400)
