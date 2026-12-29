@@ -34,6 +34,8 @@ install -m 755 family-clock-update.sh /usr/local/bin/family-clock-update
 install -m 644 family-clock-update@.service /etc/systemd/system/
 install -m 644 VERSION /usr/local/share/family-clock/VERSION
 install -m 755 90-family-clock-wifi /etc/NetworkManager/dispatcher.d/
+install -m 755 family-clock-hotspot.sh /usr/local/bin/family-clock-hotspot
+install -m 644 family-clock-hotspot.service /etc/systemd/system/
 printf '%s\n' 'family-clock ALL=(root) NOPASSWD: /usr/bin/systemctl restart family-clock-kiosk' \
   'family-clock ALL=(root) NOPASSWD: /usr/local/bin/family-clock-protect keep settings' \
   'family-clock ALL=(root) NOPASSWD: /usr/bin/systemctl start --no-block family-clock-update@start.service' \
@@ -43,23 +45,23 @@ grep -q '^HOTSPOT_PASSWORD=' "$CONF" || printf '\n# Password for the "family-clo
 
 echo "== Wi-Fi setup hotspot (Comitup)"
 dpkg -s comitup >/dev/null 2>&1 || apt-get install -y comitup
+# Sound: the clock's browser plays through GStreamer, which needs its ALSA plug-in to reach the HDMI speakers
+for pkg in gstreamer1.0-alsa gstreamer1.0-plugins-base gstreamer1.0-plugins-good; do
+  dpkg -s "$pkg" >/dev/null 2>&1 || apt-get install -y "$pkg"
+done
 systemctl mask dnsmasq.service >/dev/null 2>&1 || true
 HP="$(sed -n 's/^HOTSPOT_PASSWORD=//p' "$CONF" | tail -1)"
-sed -i '/^[#[:space:]]*ap_name:/d; /^[#[:space:]]*ap_password:/d' /etc/comitup.conf
-echo "ap_name: family-clock-setup" >> /etc/comitup.conf
-if [ ${#HP} -ge 8 ] && [[ "$HP" != "<"* ]]; then
-  echo "ap_password: $HP" >> /etc/comitup.conf
-else
+if [ ${#HP} -lt 8 ] || [[ "$HP" == "<"* ]]; then
   echo "   !! No hotspot password yet: add HOTSPOT_PASSWORD to $CONF (8+ characters), then run this again."
 fi
-chmod 600 /etc/comitup.conf
+/usr/local/bin/family-clock-hotspot   # also runs at every start-up, so a changed password always takes effect
 
 echo "== Starting"
 systemctl disable getty@tty1 >/dev/null 2>&1 || true
 systemctl daemon-reload
 systemctl enable comitup >/dev/null 2>&1 || true
 [ -n "${FC_NO_RESTART:-}" ] || systemctl restart comitup || true
-systemctl enable family-clock-kiosk family-clock-settings family-clock-update@finish >/dev/null
+systemctl enable family-clock-kiosk family-clock-settings family-clock-update@finish family-clock-hotspot >/dev/null
 [ -n "${FC_NO_RESTART:-}" ] || systemctl restart family-clock-kiosk family-clock-settings   # (skipped while starting up after an update)
 echo "Done (version $(cat VERSION)). The clock appears in about 30 seconds."
 echo

@@ -1,0 +1,12 @@
+[Unit]
+Description=Family clock: set the Wi-Fi setup hotspot's password
+After=NetworkManager.service
+Wants=NetworkManager.service
+Before=comitup.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/family-clock-hotspot
+
+[Install]
+WantedBy=multi-user.target

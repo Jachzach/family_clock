@@ -8,7 +8,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="robots" content="noindex, nofollow">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' wss: https://api.github.com http://127.0.0.1:8080; media-src 'self' https: data: blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' wss: https://api.github.com http://127.0.0.1:8080 https://api.open-meteo.com https://geocoding-api.open-meteo.com; media-src 'self' https: data: blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Family Clock</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -55,6 +55,18 @@
   @keyframes fc-blink { 0%, 90%, 100% { transform: scaleY(1); } 94% { transform: scaleY(.08); } }
   @keyframes fc-drip { 0%, 100% { transform: scaleY(.7); } 60% { transform: scaleY(1.2); } }
   @keyframes fc-drop { 0%, 55% { transform: translateY(0); opacity: 0; } 60% { opacity: 1; } 100% { transform: translateY(150px); opacity: 0; } }
+  /* weather pictures: small looping animations, still with Light graphics or reduced motion */
+  .wxa { transform-box: fill-box; }
+  @keyframes fc-wxfall { 0% { transform: translateY(-3px); opacity: 0; } 20% { opacity: 1; } 100% { transform: translateY(13px); opacity: 0; } }
+  @keyframes fc-flash { 0%, 78%, 100% { opacity: 1; } 82% { opacity: .15; } 86% { opacity: 1; } 90% { opacity: .3; } }
+  @keyframes fc-drift { 0%, 100% { transform: translateX(-2px); } 50% { transform: translateX(2px); } }
+  @keyframes fc-gust { to { stroke-dashoffset: -32; } }
+  html.arms-moving .wxa { animation-play-state: paused !important; }
+  html.lite .wxa { animation: none !important; }
+  @media (prefers-reduced-motion: reduce) { .wxa { animation: none !important; } }
+  .who .wx { font-style: normal; font-weight: 600; opacity: .85; margin-left: .35em; font-size: .8em; }
+  .who .wx svg { width: 1.35em; height: 1.35em; vertical-align: -.32em; margin-right: .1em; }
+  html.wx-noarm [data-key="wxArm"] { opacity: .45; pointer-events: none; }
   svg#clockTop { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; will-change: transform; transform: translateZ(0); }
   .legend { display: grid; gap: .6em; font-size: clamp(14px, 2.2vmin, 22px); min-width: 14em; }
   .legend.hidden { display: none; }
@@ -351,10 +363,11 @@
           <button data-v="person">Each person<small>name, then where they are</small></button>
           <button data-v="place">Each location<small>only where someone is, with who's there</small></button>
         </div>
-        <label>Shared Homes</label>
+        <label>Someone's Home</label>
+        <p class="hint">For a home named after people, like Sam + Alex's Home. Other names, like D.C., are always written as they are.</p>
         <div class="choices" data-key="shortHomes">
-          <button data-v="true">Initials<small>"M+Z Home"</small></button>
-          <button data-v="false">Full names<small>"Home · Maddie & Zach's"</small></button>
+          <button data-v="true">Initials<small>"S + A's Home"</small></button>
+          <button data-v="false">Full names<small>"Sam + Alex's Home"</small></button>
         </div>
         <label>When a Location Changes</label>
         <div class="choices three" data-key="nameAnim">
@@ -366,6 +379,34 @@
         <div class="slide" data-num="szListName"></div>
         <label>Location Size</label>
         <div class="slide" data-num="szListPlace"></div>
+        <h3 class="sect">Weather</h3>
+        <p class="hint">Weather where each person is, with a small moving picture; Home Assistant sends it every 15 minutes.</p>
+        <label>Show Weather</label>
+        <div class="choices" data-key="wxShow">
+          <button data-v="off">Off</button>
+          <button data-v="list">In the Who's Where list</button>
+          <button data-v="arm">On the arms</button>
+          <button data-v="both">Both</button>
+        </div>
+        <label>On the Arms</label>
+        <div class="choices" data-key="wxArm">
+          <button data-v="badge">Small badge<small>a round picture by the tip</small></button>
+          <button data-v="arm">The arm becomes the weather<small>sun rays, raindrops, a lightning bolt</small></button>
+        </div>
+        <label>Temperature</label>
+        <div class="choices three" data-key="wxUnit">
+          <button data-v="f">°F</button>
+          <button data-v="c">°C</button>
+          <button data-v="none">Hide</button>
+        </div>
+        <label>Local Weather</label>
+        <p class="hint">The weather where this clock is, shown on the dial. Type the town, then tap Find.</p>
+        <div class="times"><input type="text" id="wxTown" placeholder="e.g. Ann Arbor, Michigan" style="flex:1"><button class="small-btn" id="wxFind" style="margin:0">Find</button></div>
+        <p class="hint" id="wxFound"></p>
+        <div class="choices" data-key="wxLocal">
+          <button data-v="off">Off</button>
+          <button data-v="on">On the dial</button>
+        </div>
         <h3 class="sect">Arrival Message</h3>
         <p class="hint">A short note in the middle of the clock when someone arrives.</p>
         <label>Show It When</label>
@@ -505,6 +546,8 @@
           <div><label>Password</label><input type="password" id="pass"></div>
         </div>
         </div>
+        <h3 class="sect">More Than One Clock</h3>
+        <p class="hint" id="clockIdNote"></p>
         <h3 class="sect">Setup Code</h3>
         <p class="hint">Copies the look, order, colours and address to another device; the password is not included.</p>
         <textarea id="code" placeholder="Paste a setup code here, then tap Apply code"></textarea>
@@ -512,6 +555,9 @@
           <div><button class="small-btn" id="copyCode">Copy this device's code</button></div>
           <div><button class="small-btn" id="applyCode">Apply code</button></div>
         </div>
+        <h3 class="sect">Reset Everything</h3>
+        <p class="hint">Puts every setting back to how it came. The connection is kept, and Undo can bring your settings back.</p>
+        <button class="small-btn" id="resetAll">Reset all settings</button>
       </div>
     </div>
     <footer>
@@ -997,6 +1043,116 @@
     return { title: ctx.title || el('g', {}, animSvg) };
   }
 
+  // ---------------- weather ----------------
+  // Home Assistant adds {code, day, temp (°C), wind (km/h)} for each person every 15 minutes (Open-Meteo weather
+  // codes). The clock keeps the last one for 90 minutes, as updates in between come without it.
+  const wxCache = {};
+  function wxOf(p) {
+    if (norm(p.place) === 'lost') return null;
+    if (p.wx && typeof p.wx.code === 'number') { wxCache[p.name] = { wx: p.wx, at: Date.now() }; return p.wx; }
+    const c = wxCache[p.name]; return c && Date.now() - c.at < 90 * 60000 ? c.wx : null;
+  }
+  function wxType(w) {
+    const c = w.code;
+    let t = c >= 95 ? 'storm' : (c >= 71 && c <= 77) || c === 85 || c === 86 ? 'snow' : (c >= 51 && c <= 67) || (c >= 80 && c <= 82) ? 'rain'
+      : c === 45 || c === 48 ? 'fog' : c === 3 ? 'cloud' : c === 1 || c === 2 ? 'partly' : 'clear';
+    if (w.wind >= 40 && ['clear', 'partly', 'cloud'].includes(t)) t = 'wind';
+    return t;
+  }
+  const WX_WORDS = { clear: 'Clear', partly: 'Partly cloudy', cloud: 'Cloudy', rain: 'Rain', snow: 'Snow', storm: 'Thunderstorm', fog: 'Fog', wind: 'Windy' };
+  const wxTemp = w => S.wxUnit === 'none' ? '' : `${Math.round(S.wxUnit === 'c' ? w.temp : w.temp * 9 / 5 + 32)}°`;
+  const wxAnim = (name, dur, delay = 0, fn = 'linear') => ({ class: 'wxa', style: `animation: ${name} ${dur}s ${fn} ${delay}s infinite;` });
+  // A small weather picture centred on 0,0 (about 40 across). bare: no cloud, for the arm itself.
+  function wxIcon(g, w, bare) {
+    const t = wxType(w), day = w.day !== 0;
+    const cloud = (dx, dy, k, dark) => {
+      const c = el('g', { transform: `translate(${dx} ${dy}) scale(${k})` }, g);
+      const parts = [['circle', { cx: -9, cy: 3, r: 8 }], ['circle', { cx: 1, cy: -4, r: 11 }], ['circle', { cx: 11, cy: 3, r: 8 }], ['rect', { x: -17, y: 3, width: 28, height: 8, rx: 4 }]];
+      parts.forEach(([tag, a]) => el(tag, Object.assign({}, a, { fill: '#5b6670', stroke: '#5b6670', 'stroke-width': 3 }), c));
+      parts.forEach(([tag, a]) => el(tag, Object.assign({}, a, { fill: dark ? '#8f99a3' : '#f1f4f7' }), c));
+      return c;
+    };
+    const sun = (dx, dy, k) => {
+      const s = el('g', { transform: `translate(${dx} ${dy}) scale(${k})` }, g);
+      const rays = el('g', Object.assign(wxAnim('fc-spin', 12), { 'stroke-linecap': 'round', stroke: '#ffb300', 'stroke-width': 3 }), s);
+      rays.style.transformBox = 'fill-box'; rays.style.transformOrigin = 'center';
+      for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; el('line', { x1: 12 * Math.cos(a), y1: 12 * Math.sin(a), x2: 18 * Math.cos(a), y2: 18 * Math.sin(a) }, rays); }
+      el('circle', { r: 9, fill: '#ffd23f', stroke: '#e09a00', 'stroke-width': 1.5 }, s);
+    };
+    const moon = (dx, dy, k) => {
+      const m = el('g', { transform: `translate(${dx} ${dy}) scale(${k})` }, g);
+      el('path', { d: 'M4,-11 A11,11 0 1 0 4,11 A9,9 0 1 1 4,-11 Z', fill: '#f3e7a8', stroke: '#b9a24f', 'stroke-width': 1.5 }, m);
+      el('circle', Object.assign({ cx: 12, cy: -9, r: 1.8, fill: '#fff6c8' }, wxAnim('fc-twinkle', 2.4, 0, 'ease-in-out')), m);
+    };
+    const drops = (y0, kinds, flakes) => [-8, 0, 8].forEach((x, i) => {
+      const d = el('g', wxAnim('fc-wxfall', flakes ? 2.4 : 1.1, -i * (flakes ? .8 : .37)), g);
+      if (flakes) el('circle', { cx: x, cy: y0, r: 2.6, fill: '#ffffff', stroke: '#8aa2b8', 'stroke-width': 1 }, d);
+      else el('path', { d: `M${x},${y0 - 4} Q${x + 3.5},${y0 + 1} ${x},${y0 + 4} Q${x - 3.5},${y0 + 1} ${x},${y0 - 4} Z`, fill: '#3d8bfd', stroke: '#1f5fbf', 'stroke-width': .8 }, d);
+    });
+    const bolt = (dx, dy, k) => el('path', Object.assign({ d: 'M3,-9 L-6,4 L0,4 L-4,15 L8,0 L2,0 L6,-9 Z', fill: '#ffd21a', stroke: '#8a6a00', 'stroke-width': 1.2, transform: `translate(${dx} ${dy}) scale(${k})` }, wxAnim('fc-flash', 2.6)), g);
+    const lines = gust => [-6, 1, 8].forEach((y, i) => el('path', Object.assign({ d: gust ? `M-16,${y} q8,-5 16,0 t14,-2` : `M-15,${y} L15,${y}`, fill: 'none', stroke: gust ? '#6f9bb8' : '#9aa4ad', 'stroke-width': 3, 'stroke-linecap': 'round', 'stroke-dasharray': gust ? '22 10' : 'none' },
+      wxAnim(gust ? 'fc-gust' : 'fc-drift', gust ? 1.6 : 3, -i * .5, gust ? 'linear' : 'ease-in-out')), g));
+    if (t === 'clear') day ? sun(0, 0, 1) : moon(0, 0, 1);
+    if (t === 'partly') { day ? sun(-6, -6, .8) : moon(-6, -6, .8); cloud(4, 4, .8, false); }
+    if (t === 'cloud') el('g', wxAnim('fc-drift', 4, 0, 'ease-in-out'), g).appendChild(cloud(0, 0, 1, false));
+    if (t === 'rain') { if (!bare) cloud(0, -6, .85, true); drops(bare ? 0 : 11, 3, false); }
+    if (t === 'snow') { if (!bare) cloud(0, -6, .85, false); drops(bare ? 0 : 11, 3, true); }
+    if (t === 'storm') { if (!bare) cloud(0, -7, .85, true); bolt(0, bare ? 0 : 6, bare ? 1.4 : .9); }
+    if (t === 'fog') lines(false);
+    if (t === 'wind') lines(true);
+  }
+  function wxChip(w) {   // the weather beside a name in the Who's Where list
+    const i = document.createElement('i'); i.className = 'wx'; i.title = WX_WORDS[wxType(w)];
+    const sv = document.createElementNS(NS, 'svg'); sv.setAttribute('viewBox', '-22 -22 44 44'); wxIcon(sv, w, false); i.appendChild(sv);
+    const tp = wxTemp(w); if (tp) i.appendChild(document.createTextNode(tp));
+    return i;
+  }
+  // Weather on a family arm: a round badge by the tip, or the arm itself (sun rays, raindrops, a thunderbolt).
+  function wxHand(h, p, len, T) {
+    const w = ['arm', 'both'].includes(S.wxShow) ? wxOf(p) : null;
+    if (!h.wxTip) { h.wxTip = el('g', {}, h.box); h.wxArm = el('g', {}, h.g); }
+    const key = w ? `${S.wxArm}|${w.code}|${w.day}|${w.wind >= 40}|${T.tagFill}` : '';
+    h.wxLen = len; h.wxStyle = S.wxArm;
+    if (h.wxKey === key) return;
+    h.wxKey = key; h.wxTip.innerHTML = ''; h.wxArm.innerHTML = '';
+    if (!w) return;
+    if (S.wxArm === 'badge') {
+      el('circle', { r: 19, fill: T.tagFill || '#ffffff', stroke: T.handStroke && T.handStroke !== 'none' ? T.handStroke : 'rgba(0,0,0,.35)', 'stroke-width': 1.5 }, h.wxTip);
+      wxIcon(el('g', { transform: 'scale(.72)' }, h.wxTip), w, false);
+    } else {
+      wxIcon(el('g', { transform: 'scale(1.15)' }, h.wxTip), w, true);
+      if (wxType(w) === 'storm') {   // the arm becomes a lightning bolt
+        const pts = []; for (let r = 60, k = 0; r < len - 24; r += 26, k++) pts.push(`${k ? 'L' : 'M'}${C + (k % 2 ? 9 : -9)},${C - r}`);
+        el('path', Object.assign({ d: pts.join(' '), fill: 'none', stroke: '#ffd21a', 'stroke-width': 5, 'stroke-linejoin': 'round', 'stroke-linecap': 'round' }, wxAnim('fc-flash', 2.6)), h.wxArm);
+      }
+    }
+  }
+  // The clock's own local weather: a town typed in settings, looked up once, then the weather every 30 minutes.
+  let localWx = null, localTimer = null;
+  async function fetchLocal() {
+    clearTimeout(localTimer);
+    if (S.wxLocal !== 'on' || !S.wxLoc) { if (localWx) { localWx = null; dialKey = ''; render(); } return; }
+    try {
+      const r = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${S.wxLoc.lat}&longitude=${S.wxLoc.lon}&current=temperature_2m,weather_code,is_day,wind_speed_10m`);
+      const c = (await r.json()).current;
+      if (c) { localWx = { code: c.weather_code, day: c.is_day, temp: c.temperature_2m, wind: c.wind_speed_10m }; dialKey = ''; render(); }
+    } catch (e) {}
+    localTimer = setTimeout(fetchLocal, 30 * 60000);
+  }
+  async function findTown() {
+    const q = $('wxTown').value.trim(), out = $('wxFound'); if (!q) return;
+    out.textContent = 'Looking…';
+    try {
+      const r = await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(q.split(',')[0])}&count=10&language=en&format=json`);
+      const list = (await r.json()).results || [];
+      const rest = q.split(',').slice(1).join(' ').toLowerCase().trim();   // "Ann Arbor, Michigan" prefers the Michigan one
+      const hit = list.find(x => rest && [x.admin1, x.country, x.country_code].some(v => v && String(v).toLowerCase().includes(rest))) || list[0];
+      if (!hit) { out.textContent = 'No town found with that name. Try adding the state or country.'; return; }
+      S.wxLoc = { name: [hit.name, hit.admin1, hit.country].filter(Boolean).join(', '), lat: Math.round(hit.latitude * 100) / 100, lon: Math.round(hit.longitude * 100) / 100 };
+      S.wxTown = q; save(S); out.textContent = `Found: ${S.wxLoc.name}`; fetchLocal();
+    } catch (e) { out.textContent = 'Couldn\'t look that up right now. Check the internet connection and try again.'; }
+  }
+
   // ---------------- themes ----------------
   const BASE = { weight: 600, upper: false, charW: .58, cap: 26, spacing: 0, lineH: 1.12, handStroke: 'none', tagText: null, ornament: 'none', shadow: false, glow: false, rough: false, segments: null, hubShape: 'circle', decorBack: null };
   const T_ = o => Object.assign({}, BASE, o);
@@ -1205,9 +1361,12 @@
   };
 
   // ---------------- settings (this device only) ----------------
-  const KEY = 'family-clock-settings';
-  try { if (!localStorage.getItem(KEY) && localStorage.getItem('weasley-clock-settings')) localStorage.setItem(KEY, localStorage.getItem('weasley-clock-settings')); } catch (e) {}
-  const DEFAULTS = { host: '', port: '8084', topic: 'clock/state', user: 'clock', pass: '', title: '', theme: 'enchanted', labels: 'curved', armNames: 'tag', depth: 'flat', showTime: false, legendPos: '', showArms: true, faceImage: '', order: null, peopleOrder: null, colors: {}, sound: 'home', soundType: 'doorbell', soundVol: 'medium', quietNight: true, rotate: 'none', lite: false, soundOn: true, placeSounds: {}, quietOn: true, quietFrom: '22:00', quietTo: '07:00', nameAnim: 'instant', arriveMsg: 'off', arriveWords: 'plain', listBy: 'person', shortHomes: true, arriveSecs: 60, dimOn: false, dimFrom: '22:00', dimTo: '07:00', dimLevel: 35, chime: 'none', chimeCount: false, layout: 'auto', armLen: 'order', favFaces: [], faceRotate: 'off', fGuide: false, custom: {}, fScrW: 13.49, fScrH: 7.63, fDial: 87.2, fDialX: 72.47, fDialY: 54.13, fNamesX: 19.28, fNamesY: 54.13, fNamesW: 34.11, fNamesH: 60.31, szPlace: 100, szArm: 100, szTitle: 100, titleUp: 0, szListName: 100, szListPlace: 100, anim: true };
+  // Each clock on one device keeps its own settings: add ?clock=<a name> to the address (letters, numbers, dashes).
+  // With no ?clock= it's the usual, first clock.
+  const CLOCK_ID = (new URLSearchParams(location.search).get('clock') || '').toLowerCase().replace(/[^a-z0-9-]/g, '').slice(0, 24);
+  const KEY = 'family-clock-settings' + (CLOCK_ID ? '-' + CLOCK_ID : '');
+  try { if (!CLOCK_ID && !localStorage.getItem(KEY) && localStorage.getItem('weasley-clock-settings')) localStorage.setItem(KEY, localStorage.getItem('weasley-clock-settings')); } catch (e) {}
+  const DEFAULTS = { host: '', port: '8084', topic: 'clock/state', user: 'clock', pass: '', title: '', theme: 'enchanted', labels: 'curved', armNames: 'tag', depth: 'flat', showTime: false, legendPos: '', showArms: true, faceImage: '', order: null, peopleOrder: null, colors: {}, sound: 'home', soundType: 'doorbell', soundVol: 'medium', quietNight: true, rotate: 'none', lite: false, soundOn: true, placeSounds: {}, quietOn: true, quietFrom: '22:00', quietTo: '07:00', nameAnim: 'instant', arriveMsg: 'off', arriveWords: 'plain', listBy: 'person', shortHomes: true, arriveSecs: 60, dimOn: false, dimFrom: '22:00', dimTo: '07:00', dimLevel: 35, chime: 'none', chimeCount: false, layout: 'auto', armLen: 'order', favFaces: [], faceRotate: 'off', fGuide: false, custom: {}, fScrW: 13.49, fScrH: 7.63, fDial: 87.2, fDialX: 72.47, fDialY: 54.13, fNamesX: 19.28, fNamesY: 54.13, fNamesW: 34.11, fNamesH: 60.31, szPlace: 100, szArm: 100, szTitle: 100, titleUp: 0, szListName: 100, szListPlace: 100, anim: false, wxShow: 'off', wxArm: 'badge', wxUnit: 'f', wxLocal: 'off', wxTown: '', wxLoc: null };
   let mem = null;
   let frameEdit = false;   // editing the wooden frame from its settings page: nothing is saved on this device
   // Maximize view (sized to the wooden frame's windows) only applies on the frame itself, or when editing/previewing it.
@@ -1499,7 +1658,7 @@
   }
   function drawDial(slots) {
     const T = theme();
-    const key = JSON.stringify([slots, faceKey(), frameLayout(), S.labels, S.title, S.depth, S.showTime, S.faceImage, S.armNames, S.legendPos, S.showArms, custOf(), S.szPlace, S.szTitle, S.titleUp, animOn()]);
+    const key = JSON.stringify([slots, faceKey(), frameLayout(), S.labels, S.title, S.depth, S.showTime, S.faceImage, S.armNames, S.legendPos, S.showArms, custOf(), S.szPlace, S.szTitle, S.titleUp, animOn(), S.wxLocal === 'on' && localWx, S.wxUnit]);
     if (key === dialKey) return;
     dialKey = key;
     applyPageTheme(T);
@@ -1584,19 +1743,23 @@
       if (T.ornament === 'star') { const p = []; for (let k = 0; k < 8; k++) { const rr = k % 2 ? 3 : 9, ang = k * Math.PI / 4 + rad(a); p.push(`${k ? 'L' : 'M'}${(sx + rr * Math.cos(ang)).toFixed(1)},${(sy + rr * Math.sin(ang)).toFixed(1)}`); } el('path', { d: p.join(' ') + 'Z', fill: '#f6dd8f' }, labelLayer); }
 
       const { lines, fs } = specs[i];
-      const attrs = { class: 'fx-place', 'font-size': fs.toFixed(1), fill: T.text, 'font-family': T.font, 'font-weight': T.weight, 'letter-spacing': T.spacing, 'dominant-baseline': 'middle', 'text-anchor': 'middle' };
+      // No dominant-baseline: browsers disagree on it for curved text (the frame's put the lines off-centre).
+      // Instead each line sits a third of its size off the path, which centres the letters on the same spot everywhere.
+      const attrs = { class: 'fx-place', 'font-size': fs.toFixed(1), fill: T.text, 'font-family': T.font, 'font-weight': T.weight, 'letter-spacing': T.spacing, 'text-anchor': 'middle' };
+      const lift = fs * (T.upper ? .36 : .32);
       if (S.labels === 'curved') {
         const bottom = a > 90 && a < 270, gap = fs * T.lineH * 0.55;
         const radii = lines.length === 1 ? [R_MID] : (bottom ? [R_MID - gap, R_MID + gap] : [R_MID + gap, R_MID - gap]);
         lines.forEach((text, j) => {
           const id = `lab${i}_${j}`;
-          el('path', { id, d: arcPath(radii[j], a0 + pad, a1 - pad, bottom), fill: 'none' }, defs);
+          // the path runs well past the slot both ways (still centred on it), so a long line is never cut off
+          el('path', { id, d: arcPath(radii[j] + (bottom ? lift : -lift), a - 80, a + 80, bottom), fill: 'none' }, defs);
           el('textPath', { href: `#${id}`, startOffset: '50%' }, el('text', attrs, labelLayer)).textContent = text;
         });
       } else {
         const left = a > 180 && a < 360, [cx, cy] = pt(R_MID + 4, a);
         const g = el('g', { transform: `translate(${cx.toFixed(1)} ${cy.toFixed(1)}) rotate(${(left ? a + 90 : a - 90).toFixed(2)})` }, labelLayer);
-        lines.forEach((text, j) => { el('text', Object.assign({}, attrs, { x: 0, y: ((j - (lines.length - 1) / 2) * fs * T.lineH).toFixed(1) }), g).textContent = text; });
+        lines.forEach((text, j) => { el('text', Object.assign({}, attrs, { x: 0, y: ((j - (lines.length - 1) / 2) * fs * T.lineH + lift).toFixed(1) }), g).textContent = text; });
       }
     });
 
@@ -1609,6 +1772,11 @@
     if (T.titleHalo) Object.entries({ stroke: T.titleHalo, 'stroke-width': (tfs * .22).toFixed(1), 'paint-order': 'stroke', 'stroke-linejoin': 'round' }).forEach(([k, v]) => title.setAttribute(k, v));
     tLines.forEach((line, i) => { el('tspan', { x: C, dy: i ? (tfs * 1.15).toFixed(1) : 0 }, title).textContent = line; });
     titleCheck(title, tLines, tfs, tY, T);
+    if (S.wxLocal === 'on' && localWx) {   // this clock's own weather, near the top of the dial
+      const lw = el('g', { transform: `translate(${C} ${C - 178})` }, an ? an.title : svg), tp = wxTemp(localWx);
+      wxIcon(el('g', { transform: `translate(${tp ? -26 : 0} 0) scale(1.5)` }, lw), localWx, false);
+      if (tp) el('text', { x: 10, y: 0, 'dominant-baseline': 'central', 'font-size': 34, fill: T.titleColor, 'font-family': T.font, 'font-weight': T.weight, opacity: .92 }, lw).textContent = tp;
+    }
 
     handsLayer = el('g', { filter: 'url(#soft)' }, topSvg);
 
@@ -1711,6 +1879,7 @@
           if (angles[p.name] === undefined) angles[p.name] = target - 40;
         }
         h.target = target; h.len = len; h.rank = rank;
+        wxHand(h, p, len, T);
         const ka = sz('szArm');
         if (script) {
           // The name itself is the arm: a thin wire leaves the centre with a small loop, runs into the
@@ -1770,6 +1939,7 @@
     // stack by the Family Members order, top of the list on top.
     Object.values(hands).sort((a, b) => (b.len - a.len) || (b.rank - a.rank)).forEach(x => handsLayer.appendChild(x.box));
 
+    document.documentElement.classList.toggle('wx-noarm', !['arm', 'both'].includes(S.wxShow));
     legend.innerHTML = '';
     if (S.listBy === 'place') {
       // one card per place where someone is, in dial order, with who's there
@@ -1784,6 +1954,8 @@
         const d = document.createElement('div'); d.className = 'who grp';
         d.innerHTML = '<div><b></b><br><span></span></div>';
         d.querySelector('b').textContent = place;
+        const w1 = ['list', 'both'].includes(S.wxShow) && wxOf(people.find(x => x.name === g.names[0]) || {});
+        if (w1) d.querySelector('b').appendChild(wxChip(w1));
         const span = d.querySelector('span');
         g.names.forEach(n => { const i = document.createElement('i'); i.className = 'pd'; i.style.background = colorOf(n); span.appendChild(i); span.appendChild(document.createTextNode(n + ' ')); });
         legend.appendChild(d);
@@ -1795,6 +1967,8 @@
       d.querySelector('.dot').style.background = colorOf(name);
       const text = placeText(p);
       const span = d.querySelector('span'); d.querySelector('b').textContent = name; span.textContent = text;
+      const w1 = ['list', 'both'].includes(S.wxShow) && wxOf(p);
+      if (w1) d.querySelector('b').appendChild(wxChip(w1));
       const was = legendText[name]; legendText[name] = text;
       if (was !== undefined && was !== text) placeEffect(span, text);
       legend.appendChild(d);
@@ -1805,17 +1979,21 @@
 
   const legendText = {};
   // The side list's text for where someone is. Zones shared by owners arrive as a place plus whose it is
-  // ("Home" + "Maddie & Zach's"); with Initials on this becomes "M+Z Home". Arrival messages are not changed.
+  // ("Home" + "Sam & Alex's"); with Initials on this becomes "M+Z Home". Arrival messages are not changed.
+  // A location line for the Who's Where list. A home named after people ("Sam + Alex's", "Julie's Lake House")
+  // reads "Sam + Alex's Home", or with Initials on, "S + A's Home". Anything else ("D.C.", "Italy") is left as written.
   function placeText(p) {
-    const place = String(p.place || ''), det = String(p.detail || '');
+    const place = String(p.place || ''), det = String(p.detail || '').trim();
     const full = !det ? place : (det.toLowerCase().includes(place.toLowerCase()) ? det : `${place} · ${det}`);
-    if (!det || S.shortHomes === false) return full;
-    if (!/['’]s\b|&|\+|\band\b/i.test(det)) return full;   // only someone's home ("Maddie & Zach's") gets initials, not a state or country
-    const esc = place.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-    const rest = (place ? det.replace(new RegExp(esc, 'ig'), ' ') : det).replace(/\bvisiting\b|·|['’]s\b/ig, ' ');
-    const names = rest.split(/\s*(?:&|\+|,|\band\b)\s*/i).map(s => s.trim()).filter(Boolean);
-    if (!names.length || names.length > 4 || !names.every(n => /^\p{Lu}[\p{L}.'’-]*$/u.test(n))) return full;   // not a list of names: leave it
-    return names.map(n => n[0]).join('+') + (place ? ' ' + place : '');
+    const m = det.match(/^(?:visiting\s+)?(.+?)['’]s\b/i);
+    if (!m) return full;
+    const owners = m[1].trim(), parts = owners.split(/\s*(&|\+|,|\band\b)\s*/i);
+    const names = parts.filter((_, i) => i % 2 === 0), seps = parts.filter((_, i) => i % 2 === 1);
+    if (!names.length || names.length > 4 || !names.every(n => /^\p{Lu}[\p{L}'’-]*$/u.test(n))) return full;   // not names (e.g. "D.C."): as written
+    const after = det.slice(m[0].length).trim();   // words after the 's, e.g. "Lake House"
+    const where = after && place && after.toLowerCase().includes(place.toLowerCase()) ? after : [place, after && !place.toLowerCase().includes(after.toLowerCase()) ? after : ''].filter(Boolean).join(' ');
+    const who = S.shortHomes === false ? owners : names.map(n => n[0]).join(seps.length ? ` ${seps[0] === ',' ? '+' : seps[0]} ` : '');
+    return `${who}'s${where ? ' ' + where : ''}`;
   }
   function placeEffect(span, to) {
     if (S.nameAnim === 'fade') {
@@ -1858,6 +2036,7 @@
         } else a = h.target;
         angles[name] = a;
         h.g.setAttribute('transform', `rotate(${a.toFixed(2)} ${C} ${C})`);
+        if (h.wxKey) { const [wx2, wy2] = pt(h.wxStyle === 'badge' ? h.wxLen - 10 : h.wxLen - 4, a); h.wxTip.setAttribute('transform', `translate(${wx2.toFixed(1)} ${wy2.toFixed(1)})`); }
         if (S.armNames === 'along' || S.armNames === 'script') {
           const na = ((a % 360) + 360) % 360, flip = na > 180;
           h.armText.setAttribute('x', C); h.armText.setAttribute('y', (C - h.mid).toFixed(1));
@@ -1942,6 +2121,7 @@
   function sample(key) {
     if (frameEdit && previewReady) { $('previewFrame').contentWindow.postMessage({ type: 'fc-sample', key }, location.origin); return; }
     if (key === 'nameAnim') document.querySelectorAll('.who span').forEach(s => placeEffect(s, s.textContent));
+    if (key === 'wxLocal') fetchLocal();
     if (key === 'arriveMsg' && S.arriveMsg !== 'off') {
       const p = (lastState && lastState.people && lastState.people[0]) || { name: 'John' };
       showNotes([{ lines: [arrivalLine([p.name], S.arriveMsg === 'home' ? 'Home' : 'Work')] }], 4);
@@ -1991,13 +2171,25 @@
     const moved = changed.find(p => placeSound(p.place) !== 'none');
     if (moved && !demoMode && !frameEdit && !previewMode) playSound(placeSound(moved.place));
     const shown = changed.filter(p => S.arriveMsg === 'any' || (S.arriveMsg === 'home' && isHome(p.place)));
-    if (shown.length) {
-      const byPlace = {};                                   // people arriving at the same place share one box
-      shown.forEach(p => { (byPlace[p.place] = byPlace[p.place] || []).push(p.name); });
-      showNotes(Object.entries(byPlace).map(([place, who]) => ({
-        lines: [arrivalLine(who, place)]
-      })), Math.max(5, Number(S.arriveSecs) || 60));
-    }
+    if (shown.length) noteArrivals(shown, Math.max(5, Number(S.arriveSecs) || 60));
+  }
+  // Arrival messages. People reaching the same place within a few seconds of each other share one box, even when
+  // their phones' updates come in separately; a later arrival gets its own box under the earlier ones (up to 4),
+  // instead of replacing them.
+  const ARRIVE_TOGETHER_MS = 5000;
+  let arrivals = [];
+  function noteArrivals(list, secs) {
+    const now = Date.now();
+    arrivals = arrivals.filter(a => a.until > now);
+    list.forEach(p => {
+      let a = arrivals.find(x => x.place === p.place && now - x.at <= ARRIVE_TOGETHER_MS);
+      if (!a) { a = { place: p.place, who: [], at: now }; arrivals.push(a); }
+      if (!a.who.includes(p.name)) { a.who.push(p.name); a.line = arrivalLine(a.who, a.place); }
+      a.until = now + secs * 1000;
+    });
+    arrivals = arrivals.slice(-4);
+    notes = notes.filter(n => !n.arrival && n.until > now).concat(arrivals.map(a => ({ arrival: true, lines: [a.line], until: a.until })));
+    noteKey = '';
   }
 
   function receive(state) {
@@ -2073,7 +2265,9 @@
     const slots = ['Liverpool', 'Hamburg', 'London', 'Paris', 'Stockholm', 'New York', 'Hollywood', 'Tokyo', 'Manila', 'Melbourne', 'Traveling', 'Lost'];
     const names = ['John', 'Paul', 'George', 'Ringo', 'Yoko', 'Linda', 'Pattie', 'Maureen', 'Brian', 'Stuart', 'Pete', 'Cynthia'].slice(0, Math.min(12, Math.max(1, demoCount)));
     const pick = () => ({ slots, people: names.map(nm => { const i = Math.random() < .3 ? 0 : Math.floor(Math.random() * slots.length); const homes = ["John & Yoko's", "Paul & Linda's", "George & Pattie's"];   // sample shared homes
-      return { name: nm, place: slots[i], slot: i, detail: i === 0 ? homes[Math.floor(Math.random() * 3)] : undefined }; }), updated: new Date().toISOString() });
+      const codes = [0, 2, 3, 61, 71, 95, 45, 0], code = codes[Math.floor(Math.random() * codes.length)];   // sample weather
+      return { name: nm, place: slots[i], slot: i, detail: i === 0 ? homes[Math.floor(Math.random() * 3)] : undefined,
+        wx: { code, day: Math.random() < .75 ? 1 : 0, temp: Math.round(Math.random() * 35 - 5), wind: Math.random() < .12 ? 50 : 10 } }; }), updated: new Date().toISOString() });
     receive(pick()); clearInterval(demoTimer); demoTimer = setInterval(() => receive(pick()), 6000);
   }
 
@@ -2274,6 +2468,7 @@
     $('dimFrom').value = S.dimFrom || '22:00'; $('dimTo').value = S.dimTo || '07:00'; $('dimLevel').value = S.dimLevel || 35;
     $('arriveSecs').value = S.arriveSecs || 60; chimeSel.value = S.chime || 'none';
     showFrameInches(); syncCustom(); syncSlides();
+    $('wxTown').value = S.wxTown || ''; $('wxFound').textContent = S.wxLoc ? `Found: ${S.wxLoc.name}` : '';
     syncChoices(); renderLists(); msg.textContent = '';
     if (tab) showTab(tab);
     panel.classList.add('open');
@@ -2371,7 +2566,7 @@
       const d = e.data || {};
       if (d.type === 'fc-preview') {
         const was = JSON.stringify([S.host, S.port, S.topic, S.user, S.pass]);
-        mem = migrate(Object.assign({}, DEFAULTS, d.s)); S = load(); undoBase = snap(S); undoStack = []; showUndo();
+        mem = migrate(Object.assign({}, DEFAULTS, d.s)); S = load(); fetchLocal(); undoBase = snap(S); undoStack = []; showUndo();
         dialKey = ''; hands = {}; render(); updateDim(); applyRotation(); applyLayout();
         const now = JSON.stringify([S.host, S.port, S.topic, S.user, S.pass]);
         if (!started || now !== was) { started = true; if (hasConnection()) connect(); else { wantDemo = true; startDemo(); } }
@@ -2397,7 +2592,7 @@
     legendPos: ['legend'], listBy: ['legend'], shortHomes: ['legend'], nameAnim: ['legend'], title: ['title'],
     arriveMsg: ['center'], arriveWords: ['center'], arriveSecs: ['center'], faceRotate: ['dial'], favFaces: ['dial'],
     szPlace: ['places'], szArm: ['hands'], szTitle: ['title'], titleUp: ['title'], szListName: ['legend'], szListPlace: ['legend'],
-    anim: ['dial'], rotate: ['screen'], layout: ['screen'], lite: ['screen'], dimOn: ['screen'], frame: ['screen'], fGuide: ['screen'] };
+    anim: ['dial'], wxShow: ['hands', 'legend'], wxArm: ['hands'], wxUnit: ['legend'], wxLocal: ['dial'], rotate: ['screen'], layout: ['screen'], lite: ['screen'], dimOn: ['screen'], frame: ['screen'], fGuide: ['screen'] };
   const FX_PARTS = {   // the objects that make up each part
     hands: () => handsLayer && handsLayer.style.display !== 'none' ? [...handsLayer.children] : [],
     places: () => [...svg.querySelectorAll('.fx-place')], band: () => [...svg.querySelectorAll('.fx-band')],
@@ -2480,14 +2675,34 @@
     const back = JSON.parse(undoStack.pop());
     UNDO_SKIP.forEach(k => { back[k] = S[k]; });
     undoing = true; S = migrate(Object.assign({}, DEFAULTS, back)); save(S); undoing = false; undoAt = 0;
-    for (const k of ['title', 'faceImage']) $(k).value = S[k] || '';
+    refreshPanel();
+    msg.textContent = undoStack.length ? `Undone. ${undoStack.length} more saved.` : 'Undone.';
+  };
+  // after Undo or Reset: every control shows the settings as they are now, and the clock redraws
+  function refreshPanel() {
+    for (const k of ['title', 'faceImage', 'wxTown']) $(k).value = S[k] || '';
+    $('wxFound').textContent = S.wxLoc ? `Found: ${S.wxLoc.name}` : '';
     $('quietFrom').value = S.quietFrom || '22:00'; $('quietTo').value = S.quietTo || '07:00';
     $('dimFrom').value = S.dimFrom || '22:00'; $('dimTo').value = S.dimTo || '07:00'; $('dimLevel').value = S.dimLevel || 35;
     $('arriveSecs').value = S.arriveSecs || 60; chimeSel.value = S.chime || 'none';
     showFrameInches(); syncCustom(); syncSlides(); syncChoices(); renderLists();
-    dialKey = ''; hands = {}; render(); applyLayout(); updateDim(); showUndo();
-    msg.textContent = undoStack.length ? `Undone. ${undoStack.length} more saved.` : 'Undone.';
+    dialKey = ''; hands = {}; render(); applyLayout(); updateDim(); showUndo(); fetchLocal();
+  }
+  // Reset everything: two taps, keeps the connection, and counts as one change for Undo
+  let resetArmed = null;
+  $('resetAll').onclick = () => {
+    const b = $('resetAll');
+    if (!resetArmed) { b.textContent = 'Tap again to reset everything'; resetArmed = setTimeout(() => { resetArmed = null; b.textContent = 'Reset all settings'; }, 4000); return; }
+    clearTimeout(resetArmed); resetArmed = null; b.textContent = 'Reset all settings';
+    const keep = {}; UNDO_SKIP.forEach(k => { keep[k] = S[k]; });
+    undoAt = 0; S = migrate(Object.assign({}, DEFAULTS, keep)); save(S);
+    refreshPanel(); msg.textContent = 'Every setting is back to how it came. Undo brings yours back.';
   };
+  $('wxFind').onclick = findTown;
+  $('clockIdNote').textContent = CLOCK_ID
+    ? `This is the clock named "${CLOCK_ID}" (from ?clock=${CLOCK_ID} in its address), with its own settings. Open the address without it for your first clock.`
+    : 'To keep a second clock on this device, open this page with ?clock=2 added to the end of the address and set it up there. Each one keeps its own settings and login.';
+  $('wxTown').onkeydown = e => { if (e.key === 'Enter') findTown(); };
   $('helpersBtn').onclick = () => { const p = $('helpersPop'), open = p.hidden; p.hidden = !open; $('helpersBtn').setAttribute('aria-expanded', open); };
   applyHelpers();
 
@@ -2520,6 +2735,12 @@
     lite: 'Light turns off shadows, glows and face animations so slow screens like the frame stay smooth.',
     anim: 'Each face has its own gentle movement. It pauses while the arms are moving, and is off with Light graphics (Screen tab).',
     dimOn: 'Darkens the screen between the times you pick, so it is not bright at night.',
+    wxShow: 'Weather where each person is, from Home Assistant. Lost arms never show weather.',
+    wxArm: 'A small round picture by each arm\'s tip, or the arm itself shows the weather.',
+    wxUnit: 'How temperatures are shown, or hide them and keep only the pictures.',
+    wxLocal: 'The weather where this clock is, near the top of the dial. Looked up from the town you type.',
+    wxTown: 'The town this clock is in. Only the town is used, never an exact address.',
+    resetAll: 'Puts every setting back to how it came, except the connection. Undo brings them back.',
     szPlace: 'Makes the location names bigger or smaller than the size that fits automatically. Bigger names may run into each other.',
     szArm: 'Makes the names on the family arms bigger or smaller.',
     szTitle: 'Makes the title bigger or smaller. A warning shows if it runs past the middle of the dial.',
@@ -2662,6 +2883,7 @@
   if (previewMode) startPreviewMode();
   else if (frameEdit) startFrameEdit();
   else if (wantDemo) startDemo(); else if (hasConnection()) connect(); else openPanel('conn');
+  fetchLocal();   // this clock's own weather, if Local Weather is on
   if (document.fonts) document.fonts.ready.then(() => { dialKey = ''; render(); });
   checkFrameUpdate(); setInterval(checkFrameUpdate, 24 * 3600 * 1000);
   let shownFace = faceKey();
